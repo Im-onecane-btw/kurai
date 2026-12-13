@@ -68,6 +68,12 @@ pub const COLORS: &[(&str, &str)] = &[
     ("warn", "жёлтый"),
     ("text", "белый"),
 ];
+pub const OPACITIES: &[(&str, &str)] = &[
+    ("100", "100%"),
+    ("85", "85%"),
+    ("70", "70%"),
+    ("55", "55%"),
+];
 
 pub fn name_of(list: &[(&'static str, &'static str)], id: &str) -> &'static str {
     list.iter().find(|x| x.0 == id).map(|x| x.1).unwrap_or("?")
@@ -502,7 +508,9 @@ pub fn set_opt(w: &mut Widget, key: &str, val: &str) {
             w.y = -1;
         }
         "color" => w.color = val.into(),
+        "opacity" => w.opacity = val.parse::<u8>().unwrap_or(100).clamp(35, 100),
         "frame" => w.frame = !w.frame,
+        "shadow" => w.shadow = !w.shadow,
         "label" => w.label = !w.label,
         "seconds" => w.seconds = !w.seconds,
         "date" => w.date = !w.date,
@@ -611,8 +619,13 @@ pub fn widget_menu(w: &Widget) -> Vec<MItem> {
         ch("size", sizes_of(&w.kind), &w.size),
     ));
     items.push(MItem::chips("цвет", ch("color", COLORS, &w.color)));
+    items.push(MItem::chips(
+        "непрозрачность",
+        ch("opacity", OPACITIES, &w.opacity.to_string()),
+    ));
     if w.kind != "wallclock" {
         items.push(tog("подложка", "frame", w.frame));
+        items.push(tog("тень подложки", "shadow", w.shadow));
     }
     items.push(MItem::sep());
     items.push(MItem::new(
@@ -824,8 +837,10 @@ pub fn viz(ui: &mut Ui, r: R, bands: &[f32], style: &str, c: C, idle: bool) {
 fn panel(ui: &mut Ui, w: &Widget, r: R) {
     let t = ui.t;
     if w.frame {
-        ui.cv
-            .pxbox(r, &BoxStyle::new(t.glass_bg(), t.border).shadow(4));
+        ui.cv.pxbox(
+            r,
+            &BoxStyle::new(t.glass_bg(), t.border).shadow(if w.shadow { 4 } else { 0 }),
+        );
     }
 }
 
@@ -880,7 +895,10 @@ pub fn draw(ui: &mut Ui, st: &State, id: u32, sw: i32, sh: i32) {
             C(0xff000000).alpha(0.6)
         });
     }
+    let opacity = ui.cv.opacity;
+    ui.cv.opacity *= w.opacity.clamp(35, 100) as f32 / 100.0;
     draw_widget(ui, st, w, sw, sh);
+    ui.cv.opacity = opacity;
     ui.t = saved;
     ui.cv.text_shade = None;
 }

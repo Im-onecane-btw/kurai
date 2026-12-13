@@ -2,8 +2,8 @@
 // Буфер — ARGB8888 с предумноженной альфой (как ждёт wl_shm), цвет C — обычный 0xAARRGGBB.
 
 use crate::font::{Face, Fonts};
-use crate::theme::Theme;
 use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
+use crate::theme::Theme;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub struct C(pub u32);
@@ -146,11 +146,7 @@ pub fn set_design(notch: i32, shadow_on: bool) {
 }
 fn design_notch() -> i32 {
     let n = DESIGN_NOTCH.load(Ordering::Relaxed);
-    if n >= 0 {
-        n
-    } else {
-        2
-    }
+    if n >= 0 { n } else { 2 }
 }
 fn design_shadow_off() -> bool {
     DESIGN_SHADOW_OFF.load(Ordering::Relaxed)
@@ -440,51 +436,6 @@ impl<'a> Canvas<'a> {
             } else {
                 for x in r.x..r.x + r.w {
                     self.blend_at(row + x as usize, src);
-                }
-            }
-        }
-    }
-
-    /// Антиалиасный прямоугольник со скруглёнными углами. SDF и покрытие считаются
-    /// на месте: примитив не выделяет память и обрезается текущим клипом.
-    pub fn aa_round_rect(&mut self, r: R, radius: f32, fill: C, outline: C, stroke: f32) {
-        if r.empty() {
-            return;
-        }
-        let shape = R::new(r.x + self.ox, r.y + self.oy, r.w, r.h);
-        let bounds = shape.inter(&self.clip);
-        if bounds.empty() {
-            return;
-        }
-        let radius = radius.max(0.0).min(shape.w.min(shape.h) as f32 * 0.5);
-        let stroke = stroke.max(0.0);
-        let half_x = shape.w as f32 * 0.5 - radius;
-        let half_y = shape.h as f32 * 0.5 - radius;
-        for y in bounds.y..bounds.bottom() {
-            for x in bounds.x..bounds.right() {
-                let px = (x as f32 + 0.5 - (shape.x as f32 + shape.w as f32 * 0.5)).abs() - half_x;
-                let py = (y as f32 + 0.5 - (shape.y as f32 + shape.h as f32 * 0.5)).abs() - half_y;
-                let d = if px <= 0.0 && py <= 0.0 {
-                    px.max(py) - radius
-                } else {
-                    px.max(0.0).hypot(py.max(0.0)) + px.max(py).min(0.0) - radius
-                };
-                let outer = (0.5 - d).clamp(0.0, 1.0);
-                if outer <= 0.0 {
-                    continue;
-                }
-                let inner = if stroke > 0.0 {
-                    (0.5 - (d + stroke)).clamp(0.0, 1.0)
-                } else {
-                    outer
-                };
-                let ring = (outer - inner).max(0.0);
-                let i = y as usize * self.w as usize + x as usize;
-                if inner > 0.0 && fill.a() > 0 {
-                    self.blend_at(i, fill.fade(inner * self.opacity).premul());
-                }
-                if ring > 0.0 && outline.a() > 0 {
-                    self.blend_at(i, outline.fade(ring * self.opacity).premul());
                 }
             }
         }

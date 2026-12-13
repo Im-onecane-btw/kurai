@@ -476,6 +476,7 @@ impl App {
                 }
             }
             Act::DockItem(i) => self.dock_click(i, button, sid, zone),
+            Act::DockPrev(id) => { self.st.wm.focus(id); self.st.dock_prev = None; self.sync_dock(); }
             Act::DockTrash => App::open_dir("trash:///".into()),
             Act::Pavu => {
                 self.close_all();

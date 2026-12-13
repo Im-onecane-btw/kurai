@@ -87,17 +87,6 @@ pub struct Theme {
     pub warn: C,
     pub glass: f32,
     pub light: bool,
-    /// Material 3 semantic roles used by the status bar.
-    pub surface_container_low: C,
-    pub surface_container: C,
-    pub surface_container_high: C,
-    pub primary: C,
-    pub on_primary: C,
-    pub secondary_container: C,
-    pub on_secondary_container: C,
-    pub on_surface: C,
-    pub on_surface_variant: C,
-    pub outline_variant: C,
 }
 
 pub const WHITE: C = C(0xffffffff);
@@ -221,20 +210,6 @@ impl Theme {
             glass,
             light: false,
             accent2: opposite(a),
-            surface_container_low: C::hex(0x111010).lerp(a, 0.035 * tint),
-            surface_container: C::hex(0x191616).lerp(a, 0.06 * tint),
-            surface_container_high: C::hex(0x211d1d).lerp(a, 0.085 * tint),
-            primary: a,
-            on_primary: if lightness(a) > 0.6 {
-                C::hex(0x0b0909)
-            } else {
-                WHITE
-            },
-            secondary_container: C::hex(0x282025).lerp(opposite(a), 0.18),
-            on_secondary_container: C::hex(0xeee7e7),
-            on_surface: mix(0xebe5e4, 0.05),
-            on_surface_variant: mix(0xb7adad, 0.08),
-            outline_variant: C::hex(0x514849).lerp(a, 0.12),
         }
     }
 
@@ -285,20 +260,6 @@ impl Theme {
             glass,
             light: true,
             accent2: readable_on_light(opposite(src)),
-            surface_container_low: C::hex(0xf8f5f2).lerp(src, 0.025 * tint),
-            surface_container: C::hex(0xf0ece9).lerp(src, 0.04 * tint),
-            surface_container_high: C::hex(0xe8e3df).lerp(src, 0.055 * tint),
-            primary: a,
-            on_primary: if lightness(a) > 0.6 {
-                C::hex(0x0b0909)
-            } else {
-                WHITE
-            },
-            secondary_container: C::hex(0xebe4e6).lerp(readable_on_light(opposite(src)), 0.12),
-            on_secondary_container: C::hex(0x272022),
-            on_surface: text,
-            on_surface_variant: C::hex(0x62595a).lerp(a, 0.06),
-            outline_variant: C::hex(0xc9c0bd).lerp(src, 0.12),
         }
     }
 
@@ -309,14 +270,6 @@ impl Theme {
                 readable_on_light(C::hex(c))
             } else {
                 C::hex(c)
-            };
-            self.secondary_container = self
-                .surface_container_high
-                .lerp(self.accent2, if self.light { 0.12 } else { 0.18 });
-            self.on_secondary_container = if self.light {
-                C::hex(0x272022)
-            } else {
-                C::hex(0xeee7e7)
             };
         }
         self

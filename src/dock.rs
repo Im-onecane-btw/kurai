@@ -29,6 +29,25 @@ pub struct Item {
     pub wins: Vec<Win>,
 }
 
+pub const PREV_CARD_W: i32 = 168;
+pub const PREV_THUMB_H: i32 = 104;
+pub const PREV_CARD_H: i32 = 126;
+pub const PREV_H: i32 = 140;
+pub const PREV_GAP: i32 = 8;
+
+pub struct PrevCard {
+    pub win: u64,
+    pub title: String,
+    pub thumb: Option<crate::gfx::Img>,
+}
+
+pub struct DockPrev {
+    pub app: String,
+    pub ax: i32,
+    pub opened: Instant,
+    pub cards: Vec<PrevCard>,
+}
+
 impl Item {
     pub fn focused(&self) -> bool {
         self.wins.iter().any(|w| w.focused)
@@ -178,16 +197,46 @@ fn grow_room(st: &State) -> (i32, i32) {
 }
 
 /// размер поверхности (длина вдоль края, толщина поперёк)
+
+/// раскладка карточек превью над панелью: ряд по центру над значком приложения
+fn prev_layout(st: &State, w: i32, h: i32) -> Vec<(u64, R)> {
+    let Some(p) = &st.dock_prev else { return vec![] };
+    let n = p.cards.len() as i32;
+    if n == 0 {
+        return vec![];
+    }
+    let panel = panel(st, w, h);
+    let row_w = n * PREV_CARD_W + (n - 1) * PREV_GAP;
+    let x0 = (p.ax - row_w / 2).clamp(4, (w - row_w - 4).max(4));
+    let y0 = panel.y - PREV_GAP - PREV_H;
+    p.cards
+        .iter()
+        .enumerate()
+        .map(|(i, c)| {
+            (
+                c.win,
+                R::new(
+                    x0 + i as i32 * (PREV_CARD_W + PREV_GAP),
+                    y0 + 6,
+                    PREV_CARD_W,
+                    PREV_CARD_H,
+                ),
+            )
+        })
+        .collect()
+}
+
 pub fn size(st: &State) -> (i32, i32) {
     let list = items(st);
     let (along, across) = grow_room(st);
     let len = base_len(st, &list) + along;
     let thick = self::thick(st) + SPARE + across;
+    let prev = if st.dock_prev.is_some() { PREV_H + 8 } else { 0 };
     if vertical(st) {
         (thick + 140, len)
     } else {
         // ширина — и под подпись (до 278 px), даже когда значков мало и увеличение выключено
-        (len.max(300), thick)
+        (len.max(300), thick + prev)
     }
 }
 
@@ -677,6 +726,36 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32, owner: bool) -> R {
         label(ui, st, tr, &s, a);
         ui.cv.opacity = o;
     }
+    if let Some(p) = &st.dock_prev {
+        let cards = prev_layout(st, w, h);
+        if !cards.is_empty() {
+            ui.anim = true;
+            let x0 = cards.first().unwrap().1.x - 6;
+            let y0 = cards.first().unwrap().1.y - 6;
+            let x1 = cards.last().unwrap().1.right() + 6;
+            let y1 = cards.first().unwrap().1.bottom() + 6;
+            ui.cv.pxbox(
+                R::new(x0, y0, x1 - x0, y1 - y0),
+                &BoxStyle::new(t.glass_bg(), t.border),
+            );
+            for (wid, cr) in &cards {
+                let card = p.cards.iter().find(|c| c.win == *wid);
+                let tr = R::new(cr.x, cr.y, cr.w, PREV_THUMB_H);
+                match card.and_then(|c| c.thumb.as_ref()) {
+                    Some(img) => {
+                        ui.cv.image_smooth_at(img, tr.x as f32, tr.y as f32, tr.w as f32, tr.h as f32, 1.0);
+                    }
+                    None => {
+                        ui.cv.fill(tr, t.surface);
+                    }
+                }
+                if let Some(c) = card {
+                    label(ui, st, R::new(cr.x, cr.y + PREV_THUMB_H + 2, cr.w, 20), &c.title, 1.0);
+                }
+                ui.zone(*cr, Act::DockPrev(*wid), Cur::Pointer);
+            }
+        }
+    }
     if anim && (!st.dock_bounce.is_empty() || st.dock_pop.is_some()) {
         ui.anim = true;
     }
@@ -1098,7 +1177,201 @@ impl App {
     }
 
     /// тик: курсор ушёл давно — спрятать
+
+    /// собрать карточки превью: кадр grim с фокусного монитора + кроп окон (Hyprland — hyprctl)
+    fn dock_prev_cards(&mut self, it: &Item) -> Vec<PrevCard> {
+        let mut ws = it.wins.clone();
+        ws.sort_by(|a, b| b.ts.partial_cmp(&a.ts).unwrap_or(std::cmp::Ordering::Equal));
+        let out = self.focus_out();
+        let (ow, oh) = self.output_size(&out);
+        let mut rects: Vec<(u32, String, String, i32, i32, i32, i32)> = vec![];
+        if crate::wm::NAME == "Hyprland" {
+            if let Ok(o) = std::process::Command::new("hyprctl").args(["clients", "-j"]).output() {
+                if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&o.stdout) {
+                    if let Some(arr) = v.as_array() {
+                        for c in arr {
+                            let num = |x: Option<&serde_json::Value>| x.and_then(|v| v.as_i64()).unwrap_or(0) as i32;
+                            let (Some(at), Some(sz)) = (
+                                c.get("at").and_then(|x| x.as_array()),
+                                c.get("size").and_then(|x| x.as_array()),
+                            ) else {
+                                continue;
+                            };
+                            rects.push((
+                                c.get("pid").and_then(|x| x.as_u64()).unwrap_or(0) as u32,
+                                c.get("class").and_then(|x| x.as_str()).unwrap_or("").to_string(),
+                                c.get("title").and_then(|x| x.as_str()).unwrap_or("").to_string(),
+                                num(at.first()),
+                                num(at.get(1)),
+                                num(sz.first()),
+                                num(sz.get(1)),
+                            ));
+                        }
+                    }
+                }
+            }
+        }
+        let tmp = std::env::temp_dir().join(format!("kurai-prev-{}.png", std::process::id()));
+        let frame = std::process::Command::new("grim")
+            .args(["-o", &out, "-t", "png"])
+            .arg(&tmp)
+            .status()
+            .is_ok_and(|ok| ok.success())
+            .then(|| image::open(&tmp).ok())
+            .flatten();
+        let _ = std::fs::remove_file(&tmp);
+        ws.iter()
+            .map(|w| {
+                let title = if w.title.is_empty() {
+                    it.name.clone()
+                } else {
+                    w.title.chars().take(40).collect()
+                };
+                let mut thumb = None;
+                if let Some(img) = &frame {
+                    let r = rects
+                        .iter()
+                        .position(|r| w.pid > 0 && r.0 == w.pid)
+                        .or_else(|| rects.iter().position(|r| r.1 == w.app_id && r.2 == w.title));
+                    if let Some(i) = r {
+                        let (_, _, _, rx, ry, rw, rh) = rects[i].clone();
+                        let sx = img.width() as f32 / ow.max(1) as f32;
+                        let sy = img.height() as f32 / oh.max(1) as f32;
+                        let x0 = (rx as f32 * sx).round().clamp(0.0, img.width().saturating_sub(1) as f32) as u32;
+                        let y0 = (ry as f32 * sy).round().clamp(0.0, img.height().saturating_sub(1) as f32) as u32;
+                        let cw = ((rw as f32 * sx).round() as u32).min(img.width().saturating_sub(x0));
+                        let ch = ((rh as f32 * sy).round() as u32).min(img.height() - y0);
+                        if cw >= 16 && ch >= 16 {
+                            let small = img
+                                .crop_imm(x0, y0, cw, ch)
+                                .resize_exact(PREV_CARD_W as u32, PREV_THUMB_H as u32, image::imageops::FilterType::Triangle)
+                                .to_rgba8();
+                            let mut px = Vec::with_capacity((PREV_CARD_W * PREV_THUMB_H) as usize);
+                            for p in small.pixels() {
+                                px.push(0xff000000 | ((p[0] as u32) << 16) | ((p[1] as u32) << 8) | p[2] as u32);
+                            }
+                            thumb = Some(crate::gfx::Img { w: PREV_CARD_W, h: PREV_THUMB_H, px });
+                        }
+                    }
+                }
+                PrevCard { win: w.id, title, thumb }
+            })
+            .collect()
+    }
+
+    fn dock_prev_open(&mut self, it: &Item, ax: i32) {
+        let cards = self.dock_prev_cards(it);
+        if cards.is_empty() {
+            return;
+        }
+        self.st.dock_prev = Some(DockPrev {
+            app: it.id.clone(),
+            ax,
+            opened: Instant::now(),
+            cards,
+        });
+        self.sync_dock();
+    }
+
+    /// долгое наведение на значок — превью всех окон этого приложения сразу
+    pub fn dock_prev_tick(&mut self) {
+        if vertical(&self.st) {
+            if self.st.dock_prev.take().is_some() {
+                self.sync_dock();
+            }
+            return;
+        }
+        let zone = self.ptr.and_then(|(sid, x, y)| {
+            if self.surf_kind(sid) == Some(SKind::Dock) {
+                self.zone_at(sid, x, y)
+            } else {
+                None
+            }
+        });
+        let hov: Option<usize> = match &zone {
+            Some(z) => match &z.act {
+                Act::DockItem(i) => Some(*i),
+                Act::DockPrev(id) => {
+                    let pid = *id;
+                    let list = items(&self.st);
+                    list.iter()
+                        .position(|it| it.wins.iter().any(|w| w.id == pid))
+                        .or_else(|| {
+                            self.st
+                                .dock_prev
+                                .as_ref()
+                                .and_then(|p| list.iter().position(|it| it.id == p.app))
+                        })
+                }
+                _ => None,
+            },
+            None => None,
+        };
+        let Some(i) = hov else {
+            self.st.dock_prev_hover = None;
+            // grace после открытия: ptr ещё со старыми координатами до следующего движения
+            let grace = self
+                .st
+                .dock_prev
+                .as_ref()
+                .is_some_and(|p| p.opened.elapsed().as_millis() < 700);
+            if !grace && self.st.dock_prev.take().is_some() {
+                self.sync_dock();
+            }
+            return;
+        };
+        let list = items(&self.st);
+        let Some(it) = list.get(i).cloned() else {
+            self.st.dock_prev_hover = None;
+            if self.st.dock_prev.take().is_some() {
+                self.sync_dock();
+            }
+            return;
+        };
+        if it.wins.is_empty() {
+            self.st.dock_prev_hover = None;
+            if self.st.dock_prev.take().is_some() {
+                self.sync_dock();
+            }
+            return;
+        }
+        if self.st.dock_prev.as_ref().is_some_and(|p| p.app == it.id) {
+            let mut cur: Vec<u64> = it.wins.iter().map(|w| w.id).collect();
+            cur.sort_by(|a, b| {
+                let ta = it.wins.iter().find(|w| w.id == *a).map(|w| w.ts).unwrap_or(0.0);
+                let tb = it.wins.iter().find(|w| w.id == *b).map(|w| w.ts).unwrap_or(0.0);
+                tb.partial_cmp(&ta).unwrap_or(std::cmp::Ordering::Equal)
+            });
+            let have: Vec<u64> = self
+                .st
+                .dock_prev
+                .as_ref()
+                .unwrap()
+                .cards
+                .iter()
+                .map(|c| c.win)
+                .collect();
+            if cur != have {
+                let ax = self.st.dock_prev.as_ref().unwrap().ax;
+                self.dock_prev_open(&it, ax);
+            }
+            return;
+        }
+        let since = match self.st.dock_prev_hover {
+            Some((j, t)) if j == i => t,
+            _ => {
+                self.st.dock_prev_hover = Some((i, Instant::now()));
+                return;
+            }
+        };
+        if since.elapsed().as_millis() >= 450 {
+            let ax = zone.map(|z| z.r.x + z.r.w / 2).unwrap_or(0);
+            self.dock_prev_open(&it, ax);
+        }
+    }
+
     pub fn dock_tick(&mut self) {
+        self.dock_prev_tick();
         // страховка от пропущенного Leave (поверхность уничтожена, смена стола,
         // курсор ушёл за край, не заходя на док): указатель не на доке/полоске —
         // запускаем обычный таймер скрытия
@@ -1121,12 +1394,11 @@ impl App {
         if !self.st.dock_bounce.is_empty() {
             let list = items(&self.st);
             self.st.dock_bounce.retain(|b| {
-                let wins = list
-                    .iter()
-                    .find(|i| i.id == b.0)
-                    .map(|i| i.wins.len())
-                    .unwrap_or(0);
-                b.1.elapsed().as_secs() < 10 && wins <= b.2
+                let it = list.iter().find(|i| i.id == b.0);
+                let wins = it.map(|i| i.wins.len()).unwrap_or(0);
+                // уже переключились на программу (в т.ч. одноэкземплярную) — прыжок не нужен
+                let focused = it.is_some_and(|i| i.focused());
+                b.1.elapsed().as_secs() < 10 && wins <= b.2 && !focused
             });
         }
         if self.st.dock_pop.as_ref().is_some_and(|p| {
@@ -1165,6 +1437,7 @@ impl App {
             0x112 => self.dock_launch(&it),
             0x111 => self.dock_menu(&it, sid, zone),
             _ => {
+                self.st.dock_bounce.retain(|b| b.0 != it.id);
                 if it.wins.is_empty() {
                     self.dock_launch(&it);
                     return;

@@ -4,8 +4,8 @@
 use crate::app::{App, SKind, State, BAR_H};
 use crate::clock::{local_now, RU_DAY};
 use crate::config::Settings;
-use crate::font::{self, BAR};
-use crate::gfx::{BoxStyle, C, R};
+use crate::font::{self, PX};
+use crate::gfx::{BoxStyle, RoundBox, C, R};
 use crate::icons;
 use crate::theme::CLEAR;
 use crate::ui::{Act, Cur, Tone, Ui};
@@ -97,13 +97,10 @@ pub fn draw(ui: &mut Ui, st: &State, out: &str, w: i32, h: i32) -> Option<R> {
     }
     let w = if strip(set) {
         ui.cv.blur_rect(R::new(0, 0, w, H), 0);
-        ui.cv.aa_round_rect(
-            R::new(0, 0, w, H),
-            (H / 2) as f32,
-            t.surface_container_low.alpha((t.glass + 0.08).min(1.0)),
-            t.outline_variant,
-            1.0,
-        );
+        ui.cv.fill(R::new(0, 0, w, H), t.glass_panel());
+        // линия — со стороны стола: снизу у верхнего бара, сверху у нижнего
+        ui.cv
+            .fill(R::new(0, if low(set) { 0 } else { H - 1 }, w, 1), t.border);
         w
     } else {
         // плашка: рамка со всех сторон, фаска на углах, жёсткая тень (место под неё — справа и снизу);
@@ -111,22 +108,27 @@ pub fn draw(ui: &mut Ui, st: &State, out: &str, w: i32, h: i32) -> Option<R> {
         let flush = low(set) && !set.bar_float;
         let pw = w - if flush { 0 } else { SHADE };
         let shadow = if flush { 0 } else { SHADE };
-        if shadow > 0 {
-            ui.cv.aa_round_rect(
-                R::new(shadow, shadow, pw, H),
-                (H / 2) as f32,
-                t.shade.fade(0.35),
-                C::default(),
-                0.0,
+        let rad = set.num("bar_radius");
+        if rad > 0 {
+            // ступеньками по 2 px — сетка шрифта и значков; у края экрана углы прямые
+            let (top, bot) = (set.bar_float || low(set), set.bar_float || !low(set));
+            ui.cv.round_box(
+                R::new(0, 0, pw, H),
+                &RoundBox {
+                    cell: 2,
+                    rad,
+                    corners: [top, top, bot, bot],
+                    fill: t.glass_panel(),
+                    outline: t.border,
+                    shadow,
+                },
+            );
+        } else {
+            ui.cv.pxbox(
+                R::new(0, 0, pw, H),
+                &BoxStyle::new(t.glass_panel(), t.border).shadow(shadow),
             );
         }
-        ui.cv.aa_round_rect(
-            R::new(0, 0, pw, H),
-            (H / 2) as f32,
-            t.surface_container_low.alpha((t.glass + 0.08).min(1.0)),
-            t.outline_variant,
-            1.0,
-        );
         pw
     };
 
@@ -156,60 +158,6 @@ pub fn draw(ui: &mut Ui, st: &State, out: &str, w: i32, h: i32) -> Option<R> {
     };
     let nat = tasks_width(st, out, i32::MAX);
     let tw = |g: usize, full: i32| if g == at { full } else { 0 };
-    let lw = row(
-        ui,
-        st,
-        out,
-        &mut set.bar_left.iter(),
-        0,
-        1,
-        false,
-        tw(0, nat),
-    );
-    let rw = -row(
-        ui,
-        st,
-        out,
-        &mut set.bar_right.iter().rev(),
-        0,
-        -1,
-        false,
-        tw(2, nat),
-    );
-    let cw = row(
-        ui,
-        st,
-        out,
-        &mut set.bar_center.iter(),
-        0,
-        1,
-        false,
-        tw(1, nat),
-    );
-    let lx = pad_l;
-    let rx = w - pad_r - rw;
-    let x0 = if lw > 0 { pad_l + lw + mid } else { pad_l };
-    let x1 = if rw > 0 {
-        w - pad_r - rw - mid
-    } else {
-        w - pad_r
-    };
-    let center_x = if set.bar_center_align == "after-left" {
-        x0
-    } else {
-        (w / 2 - cw / 2).clamp(x0, (x1 - cw).max(x0))
-    };
-    for (x, width) in [(lx, lw), (center_x, cw), (rx, rw)] {
-        if width > 0 {
-            ui.cv.aa_round_rect(
-                R::new(x - 4, 3, width + 8, H - 8),
-                ((H - 8) / 2) as f32,
-                t.surface_container.alpha((t.glass + 0.18).min(1.0)),
-                C::default(),
-                0.0,
-            );
-        }
-    }
     let mut grow = |full: i32| {
         let lw = row(
             ui,
@@ -367,9 +315,9 @@ pub(crate) fn row(
 fn sep(ui: &mut Ui, st: &State, x: i32, w: i32) {
     let t = ui.t;
     let c = match st.set.bar_sep_color.as_str() {
-        "accent" => t.primary,
-        "dim" => t.on_surface_variant,
-        _ => t.outline_variant,
+        "accent" => t.red,
+        "dim" => t.text_faint,
+        _ => t.border,
     };
     let cx = x + w / 2 - 1;
     match st.set.bar_sep.as_str() {
@@ -411,7 +359,7 @@ pub fn tray_icon(ui: &mut Ui, it: &crate::dbus::TrayItem, x: i32, y: i32, pixel:
             ui.cv.image(&p, x, y, 1.0);
         }
         Some(img) => ui.cv.image(&img, x, y, 1.0),
-        None => ui.cv.icon("dots", x + 1, y + 1, 2, t.on_surface_variant),
+        None => ui.cv.icon("dots", x + 1, y + 1, 2, t.text_dim),
     }
 }
 
@@ -424,18 +372,68 @@ fn attention(ui: &mut Ui, x: i32, y: i32) {
     }
 }
 
-/// Компактные Material 3 индикаторы столов для живого островка.
+/// столы точками: пустой — тусклая точка, с окнами — светлая, активный — квадрат цвета акцента,
+/// в который точка вырастает ступенями по 2 px (и обратно у прошлого); в обзоре — тире
 pub(crate) fn workspace_dots(ui: &mut Ui, st: &State, list: &[crate::wm::Ws], x: i32, cy: i32) {
+    let t = ui.t;
+    let active = list.iter().find(|w| w.active).map_or(0, |w| w.id);
+    let (mut cur, mut prev, mut at) = st.ws_anim.get();
+    if active != cur {
+        (prev, cur, at) = (cur, active, std::time::Instant::now());
+        st.ws_anim.set((cur, prev, at));
+    }
+    let dur = if st.set.anim() {
+        180.0 * st.set.anim_speed.max(0.1)
+    } else {
+        0.0
+    };
+    let k = if dur == 0.0 {
+        1.0
+    } else {
+        (at.elapsed().as_millis() as f32 / dur).min(1.0)
+    };
+    if k < 1.0 {
+        ui.anim = true;
+    }
+    // размер ступенями: точка 4 px → квадрат 14 px
+    let size = |grow: f32| 4 + ((grow * 5.0).round() as i32) * 2;
     for (i, ws) in list.iter().enumerate() {
-        let bx = x + i as i32 * 18;
-        let r = R::new(bx, cy - 10, 16, 20);
+        let r = R::new(x + i as i32 * 18, cy - 9, 18, 18);
+        let busy = st.wm.has_windows(ws.id);
         let hov = ui.hover(r);
-        if ws.active {
-            ui.cv.aa_round_rect(R::new(bx + 1, cy - 4, 14, 8), 4.0, ui.t.primary, C::default(), 0.0);
+        let grow = if ws.id == cur {
+            k
+        } else if ws.id == prev {
+            1.0 - k
         } else {
-            let c = if hov { ui.t.on_surface } else if st.wm.has_windows(ws.id) { ui.t.on_surface_variant } else { ui.t.outline_variant };
-            ui.cv.aa_round_rect(R::new(bx + 4, cy - 4, 8, 8), 4.0, c, C::default(), 0.0);
-            if ws.urgent { attention(ui, bx + 6, cy - 9); }
+            0.0
+        };
+        let (cx, cyy) = (r.x + 7, r.cy());
+        if ws.active && st.wm.overview {
+            ui.cv.fill(R::new(cx - 7, cyy - 2, 14, 4), t.red);
+        } else {
+            let sz = size(grow);
+            let base = if hov {
+                t.text
+            } else if busy {
+                t.text_dim
+            } else {
+                t.border
+            };
+            let c = if grow > 0.0 {
+                base.lerp(t.red, grow)
+            } else {
+                base
+            };
+            ui.cv.fill(R::new(cx - sz / 2, cyy - sz / 2, sz, sz), c);
+            if grow >= 1.0 {
+                // у активного — светлая фаска сверху слева, как у пиксельных кнопок
+                ui.cv
+                    .fill(R::new(cx - sz / 2, cyy - sz / 2, sz, 2), t.ember);
+            }
+        }
+        if ws.urgent && !ws.active {
+            attention(ui, cx - 3, r.y - 1);
         }
         ui.zone(r, Act::Ws(ws.id), Cur::Pointer);
     }
@@ -455,7 +453,7 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
                 let r = R::new(x, 0, 26, H - 1);
                 let hov = ui.hover(r);
                 for i in 0..4 {
-                    let c = if i == 0 || hov { t.primary } else { t.dim };
+                    let c = if i == 0 || hov { t.red } else { t.dim };
                     ui.cv
                         .fill(R::new(x + 6 + (i % 2) * 8, cy - 7 + (i / 2) * 8, 6, 6), c);
                 }
@@ -465,43 +463,62 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
         }
         "workspaces" => {
             let list = st.wm.bar_ws(out);
-            let active = list.iter().position(|ws| ws.active);
-            let w = list
-                .iter()
-                .enumerate()
-                .map(|(i, _)| if Some(i) == active { 28 } else { 14 })
-                .sum::<i32>()
-                + list.len().saturating_sub(1) as i32 * 4;
+            let dots = st.set.ws_style == "dots";
+            let step = if dots { 18 } else { 26 };
+            let w = list.len() as i32 * step - 4;
             if measure {
                 return w.max(0);
             }
-            let mut wx = x;
-            for ws in list {
-                let aw = if ws.active { 28 } else { 14 };
-                let r = R::new(wx, cy - 10, aw, 20);
-                let hov = ui.hover(r);
-                if ws.active {
-                    ui.cv.aa_round_rect(r, 10.0, t.primary, C::default(), 0.0);
-                    if !st.wm.overview {
-                        ui.text_center(BAR, r, &ws.idx.to_string(), t.on_primary);
-                    }
-                } else {
+            if dots {
+                workspace_dots(ui, st, &list, x, cy);
+            } else {
+                let mut wx = x;
+                for ws in list {
+                    let r = R::new(wx, cy - 11, 22, 22);
                     let busy = st.wm.has_windows(ws.id);
-                    let dot = if hov {
-                        t.on_surface
-                    } else if busy {
-                        t.on_surface_variant
+                    let hov = ui.hover(r);
+                    if ws.active && st.wm.overview {
+                        // обзор: активный стол — пиксельное тире
+                        ui.cv.fill(R::new(r.x + 3, r.cy() - 2, 16, 4), t.red);
                     } else {
-                        t.outline_variant
-                    };
-                    ui.cv
-                        .aa_round_rect(R::new(wx + 3, cy - 4, 8, 8), 4.0, dot, C::default(), 0.0);
-                    if ws.urgent {
-                        attention(ui, wx + 6, cy - 8);
+                        let fill = if ws.active {
+                            t.red
+                        } else if hov {
+                            t.surface_hi
+                        } else if busy {
+                            t.surface
+                        } else {
+                            CLEAR
+                        };
+                        let outline = if ws.active {
+                            t.ember
+                        } else if busy {
+                            t.border
+                        } else {
+                            t.border.fade(0.5)
+                        };
+                        ui.cv.pxbox(
+                            r,
+                            &BoxStyle::new(fill, outline)
+                                .bevel(ws.active || busy)
+                                .shadow(if ws.active { 2 } else { 0 }),
+                        );
+                        // номер — позиция стола, как у Mod+N (focus-workspace N)
+                        let c = if ws.active {
+                            t.on_accent
+                        } else if busy {
+                            t.text
+                        } else {
+                            t.text_faint
+                        };
+                        ui.text_center(PX, r, &ws.idx.to_string(), c);
                     }
+                    if ws.urgent && !ws.active {
+                        attention(ui, r.right() - 7, r.y - 2);
+                    }
+                    ui.zone(r, Act::Ws(ws.id), Cur::Pointer);
+                    wx += step;
                 }
-                ui.zone(r, Act::Ws(ws.id), Cur::Pointer);
-                wx += aw + 4;
             }
             w
         }
@@ -536,10 +553,7 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
                 if hov || open {
                     ui.cv.pxbox(
                         r,
-                        &BoxStyle::new(
-                            t.surface_container_high,
-                            if open { t.primary } else { t.outline_variant },
-                        ),
+                        &BoxStyle::new(t.surface_hi, if open { t.red } else { t.border }),
                     );
                 }
                 ui.cv.icon(
@@ -547,14 +561,10 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
                     ix + 4,
                     cy - 7,
                     2,
-                    if hov || open {
-                        t.on_surface
-                    } else {
-                        t.on_surface_variant
-                    },
+                    if hov || open { t.text_hi } else { t.text_dim },
                 );
                 if rest.iter().any(|i| i.status == "NeedsAttention") {
-                    ui.cv.fill(R::new(ix + 17, cy - 9, 4, 4), t.primary);
+                    ui.cv.fill(R::new(ix + 17, cy - 9, 4, 4), t.ember);
                 }
                 ui.zone(r, Act::Popup("tray"), Cur::Pointer);
                 ix += 22 + if icons.is_empty() { 0 } else { 2 };
@@ -562,8 +572,7 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
             for it in &icons {
                 let r = R::new(ix, cy - 11, 22, 22);
                 if ui.hover(r) {
-                    ui.cv
-                        .pxbox(r, &BoxStyle::new(t.surface_container_high, t.primary));
+                    ui.cv.pxbox(r, &BoxStyle::new(t.surface_hi, t.red));
                 }
                 tray_icon(ui, it, ix + 3, cy - 8, st.set.tray_pixel);
                 ui.zone(r, Act::Tray(it.service.clone()), Cur::Pointer);
@@ -577,7 +586,7 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
             // по маршруту по умолчанию (sys.rs), а не по списку nmcli: тот есть, только пока открыта всплывашка
             let wifi = st.sys.wifi;
             let w = if off {
-                14 + 6 + ui.w(BAR, "нет сети")
+                14 + 6 + ui.w(PX, "нет сети")
             } else {
                 14
             };
@@ -585,16 +594,16 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
                 let r = R::new(x - 2, 0, w + 4, H - 1);
                 let hov = ui.hover(r);
                 let c = if off {
-                    t.primary
+                    t.ember
                 } else if hov {
-                    t.on_surface
+                    t.text_hi
                 } else {
-                    t.on_surface
+                    t.text
                 };
                 ui.cv
                     .icon(if wifi { "wifi" } else { "lan" }, x, cy - 7, 2, c);
                 if off {
-                    ui.text_in(BAR, R::new(x + 20, 0, w, H - 1), "нет сети", t.primary);
+                    ui.text_in(PX, R::new(x + 20, 0, w, H - 1), "нет сети", t.ember);
                 }
                 ui.zone(r, Act::Popup("net"), Cur::Pointer);
             }
@@ -606,19 +615,10 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
                 crate::sys::rate(st.sys.rx),
                 crate::sys::rate(st.sys.tx)
             );
-            let w = ui.w(BAR, "↓8888K ↑8888K");
+            let w = ui.w(PX, "↓8888K ↑8888K");
             if !measure {
                 let r = R::new(x, 0, w, H - 1);
-                ui.text_in(
-                    BAR,
-                    r,
-                    &s,
-                    if ui.hover(r) {
-                        t.on_surface
-                    } else {
-                        t.on_surface_variant
-                    },
-                );
+                ui.text_in(PX, r, &s, if ui.hover(r) { t.text } else { t.text_dim });
                 ui.zone(r, Act::Popup("net"), Cur::Pointer);
             }
             w
@@ -629,22 +629,22 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
             }
             let n = st.bt.devices.iter().filter(|d| d.connected).count();
             let label = if n > 0 { n.to_string() } else { String::new() };
-            let w = 14 + if n > 0 { 4 + ui.w(BAR, &label) } else { 0 };
+            let w = 14 + if n > 0 { 4 + ui.w(PX, &label) } else { 0 };
             if !measure {
                 let r = R::new(x - 2, 0, w + 4, H - 1);
                 let hov = ui.hover(r);
                 let c = if !st.bt.powered {
-                    t.on_surface_variant
+                    t.text_faint
                 } else if hov {
-                    t.on_surface
+                    t.text_hi
                 } else if n > 0 {
-                    t.primary
+                    t.red
                 } else {
-                    t.on_surface_variant
+                    t.text_dim
                 };
                 ui.cv.icon("bt", x, cy - 7, 2, c);
                 if n > 0 {
-                    ui.text_in(BAR, R::new(x + 18, 0, 40, H - 1), &label, t.on_surface);
+                    ui.text_in(PX, R::new(x + 18, 0, 40, H - 1), &label, t.text);
                 }
                 ui.zone(r, Act::Popup("bt"), Cur::Pointer);
             }
@@ -659,7 +659,7 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
             }
             let txt = format!("{}%", bat.pct);
             let bw = if bat.charging { 16 } else { 0 };
-            let w = bw + 22 + 6 + ui.w(BAR, &txt);
+            let w = bw + 22 + 6 + ui.w(PX, &txt);
             if measure {
                 return w;
             }
@@ -667,22 +667,22 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
             let hov = ui.hover(r);
             let low = bat.pct <= 15 && !bat.charging && !bat.plugged;
             let col = if low {
-                t.primary
+                t.ember
             } else if bat.charging || bat.plugged {
                 t.ok
             } else {
-                t.primary
+                t.red
             };
             if bat.charging {
                 ui.cv
-                    .icon("bolt", x, cy - 7, 2, if hov { t.on_surface } else { t.ok });
+                    .icon("bolt", x, cy - 7, 2, if hov { t.text_hi } else { t.ok });
             }
             let body = if low {
-                t.primary
+                t.ember
             } else if hov {
-                t.on_surface
+                t.text_hi
             } else {
-                t.on_surface_variant
+                t.text_dim
             };
             ui.cv.battery(
                 x + bw,
@@ -691,18 +691,18 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
                 bat.pct as f32 / 100.0,
                 body,
                 col,
-                t.surface_container_high.lerp(t.outline_variant, 0.45),
+                t.surface_hi.lerp(t.border, 0.45),
             );
             ui.text_in(
-                BAR,
+                PX,
                 R::new(x + bw + 28, 0, w, H - 1),
                 &txt,
                 if low {
-                    t.primary
+                    t.ember
                 } else if hov {
-                    t.on_surface
+                    t.text
                 } else {
-                    t.on_surface_variant
+                    t.text_dim
                 },
             );
             ui.zone(r, Act::Popup("bat"), Cur::Pointer);
@@ -712,7 +712,7 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
             let s = st.wm.kb_short();
             let s = if s.is_empty() { "??".to_string() } else { s };
             // без рамки, как шестерёнка: рамка — только при наведении и свисает за буквы
-            let w = ui.w(BAR, &s);
+            let w = ui.w(PX, &s);
             if !measure {
                 ui.button(
                     R::new(x - 6, cy - 11, w + 12, 22),
@@ -730,7 +730,7 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
         "temp" if st.set.temp_style == "compact" => {
             let txt = format!("{}°", st.sys.temp.round());
             let hot = st.sys.temp > 80.0;
-            let tw = ui.w(BAR, "88°").max(ui.w(BAR, &txt));
+            let tw = ui.w(PX, "88°").max(ui.w(PX, &txt));
             let w = 4 + 5 + tw;
             if measure {
                 return w;
@@ -739,24 +739,22 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
             let hov = ui.hover(r);
             // 7 клеток по 2 px: целые пиксели, без полутонов
             let cells = ((st.sys.temp / 100.0).clamp(0.0, 1.0) * 7.0).round() as i32;
-            ui.cv.fill(
-                R::new(x, cy - 7, 4, 14),
-                t.surface_container_high.lerp(t.outline_variant, 0.45),
-            );
+            ui.cv
+                .fill(R::new(x, cy - 7, 4, 14), t.surface_hi.lerp(t.border, 0.45));
             ui.cv.fill(
                 R::new(x, cy + 7 - cells * 2, 4, cells * 2),
-                if hot { t.primary } else { t.primary },
+                if hot { t.ember } else { t.red },
             );
             ui.text_in(
-                BAR,
+                PX,
                 R::new(x + 9, 0, tw, H - 1),
                 &txt,
                 if hot {
-                    t.primary
+                    t.ember
                 } else if hov {
-                    t.on_surface
+                    t.text
                 } else {
-                    t.on_surface_variant
+                    t.text_dim
                 },
             );
             ui.zone(r, Act::Popup("sys"), Cur::Pointer);
@@ -802,7 +800,7 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
                     s.temp > 80.0,
                 ),
             };
-            let lw = ui.w(BAR, label);
+            let lw = ui.w(PX, label);
             // у диска истории нет: «график» — шкалой
             let style = if m == "disk" && st.set.cpu_style == "graph" {
                 "gauge"
@@ -811,7 +809,7 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
             };
             let gw = if style == "number" { 0 } else { 48 };
             // число — в слоте по двузначному: без хвоста пустоты до соседа
-            let nw = ui.w(BAR, &txt).max(ui.w(BAR, "88%"));
+            let nw = ui.w(PX, &txt).max(ui.w(PX, "88%"));
             let w = lw + 6 + gw + if gw > 0 { 6 } else { 0 } + nw;
             if measure {
                 return w;
@@ -819,17 +817,13 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
             let r = R::new(x, 0, w, H - 1);
             let hov = ui.hover(r);
             ui.text_in(
-                BAR,
+                PX,
                 R::new(x, 0, lw, H - 1),
                 label,
-                if hov {
-                    t.on_surface_variant
-                } else {
-                    t.on_surface_variant
-                },
+                if hov { t.text_dim } else { t.text_faint },
             );
             let gx = x + lw + 6;
-            let col = if hot { t.primary } else { t.primary };
+            let col = if hot { t.ember } else { t.red };
             if style == "graph" {
                 let src = match m {
                     "cpu" => "cpu",
@@ -844,29 +838,29 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
                     ui.cv.fill(
                         R::new(gx + i as i32 * 2, cy + 7 - hh.max(1), 2, hh.max(1)),
                         if i == pts.len() - 1 {
-                            t.primary
+                            t.ember
                         } else {
                             col.fade(0.8)
                         },
                     );
                 }
-                ui.cv.fill(R::new(gx, cy + 8, 48, 1), t.outline_variant);
+                ui.cv.fill(R::new(gx, cy + 8, 48, 1), t.border);
             } else if style == "gauge" {
                 ui.cv.gauge(
                     R::new(gx, cy - 5, 48, 10),
                     6,
                     v,
                     col,
-                    t.surface_container_high.lerp(t.outline_variant, 0.45),
+                    t.surface_hi.lerp(t.border, 0.45),
                     2,
                 );
             }
             let tx = gx + gw + if gw > 0 { 6 } else { 0 };
             ui.text_in(
-                BAR,
+                PX,
                 R::new(tx, 0, nw, H - 1),
                 &txt,
-                if hot { t.primary } else { t.on_surface_variant },
+                if hot { t.ember } else { t.text_dim },
             );
             ui.zone(r, Act::Popup("sys"), Cur::Pointer);
             w
@@ -879,7 +873,7 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
                 format!("{}", (a.volume * 100.0).round())
             };
             // слот по двузначному, как у чисел нагрузки
-            let w = 14 + 5 + ui.w(BAR, &s).max(ui.w(BAR, "88"));
+            let w = 14 + 5 + ui.w(PX, &s).max(ui.w(PX, "88"));
             if !measure {
                 let r = R::new(x, 0, w, H - 1);
                 let hov = ui.hover(r);
@@ -889,22 +883,18 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
                     cy - 7,
                     2,
                     if a.muted {
-                        t.on_surface_variant
+                        t.text_faint
                     } else if hov {
-                        t.on_surface
+                        t.text_hi
                     } else {
-                        t.on_surface
+                        t.text
                     },
                 );
                 ui.text_in(
-                    BAR,
+                    PX,
                     R::new(x + 19, 0, w - 19, H - 1),
                     &s,
-                    if a.muted {
-                        t.on_surface_variant
-                    } else {
-                        t.on_surface
-                    },
+                    if a.muted { t.text_faint } else { t.text },
                 );
                 ui.zone(r, Act::Popup("sound"), Cur::Pointer);
             }
@@ -921,7 +911,7 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
                 format!("{} — {}", me.artist, me.title)
             };
             // не шире названия: короткий трек не оставляет дыры до соседей
-            let w = (20 + ui.w(BAR, &label)).min(200);
+            let w = (20 + ui.w(PX, &label)).min(200);
             if !measure {
                 let r = R::new(x, 0, w, H - 1);
                 let hov = ui.hover(r);
@@ -936,7 +926,7 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
                             2
                         };
                         ui.cv
-                            .fill(R::new(x + i as i32 * 3, cy + 7 - hh, 2, hh), t.primary);
+                            .fill(R::new(x + i as i32 * 3, cy + 7 - hh, 2, hh), t.red);
                     }
                 } else {
                     ui.cv.icon(
@@ -944,22 +934,14 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
                         x,
                         cy - 6,
                         2,
-                        if me.playing() {
-                            t.primary
-                        } else {
-                            t.on_surface_variant
-                        },
+                        if me.playing() { t.red } else { t.text_faint },
                     );
                 }
                 ui.text_in(
-                    BAR,
+                    PX,
                     R::new(x + 20, 0, w - 20, H - 1),
                     &label,
-                    if hov {
-                        t.on_surface
-                    } else {
-                        t.on_surface_variant
-                    },
+                    if hov { t.text_hi } else { t.text_dim },
                 );
                 ui.zone(r, Act::Popup("media"), Cur::Pointer);
             }
@@ -978,9 +960,9 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
                 tm.day,
                 tm.mon
             );
-            let tw = ui.w(BAR, &time);
+            let tw = ui.w(PX, &time);
             let dw = if st.set.clock_date {
-                ui.w(BAR, &date) + 6
+                ui.w(PX, &date) + 6
             } else {
                 0
             };
@@ -997,31 +979,26 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
                     } else {
                         H - 3
                     };
-                    ui.cv.fill(R::new(x - 4, uy, w + 8, 2), t.primary);
+                    ui.cv.fill(R::new(x - 4, uy, w + 8, 2), t.red);
                 }
                 // непрочитанные уведомления: акцентом, при «не беспокоить» — красной
                 if st.notifs.unread() && !st.popup_is("cal") {
                     let c = if st.quiet() {
                         crate::privacy::RED
                     } else {
-                        t.primary
+                        t.red
                     };
                     ui.cv.fill(R::new(x, cy - 2, 4, 4), c);
                 }
                 let x = x + DOT;
                 ui.text_in(
-                    BAR,
+                    PX,
                     R::new(x, 0, tw, H - 1),
                     &time,
-                    if hov { t.on_surface } else { t.on_surface },
+                    if hov { t.text_hi } else { t.text },
                 );
                 if st.set.clock_date {
-                    ui.text_in(
-                        BAR,
-                        R::new(x + tw + 6, 0, dw, H - 1),
-                        &date,
-                        t.on_surface_variant,
-                    );
+                    ui.text_in(PX, R::new(x + tw + 6, 0, dw, H - 1), &date, t.text_dim);
                 }
                 ui.zone(r, Act::Popup("cal"), Cur::Pointer);
             }
@@ -1034,11 +1011,11 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
                 let r = R::new(x - 2, 0, 18, H - 1);
                 let hov = ui.hover(r);
                 let c = if hov {
-                    t.on_surface
+                    t.text_hi
                 } else if st.night.on {
                     t.warn
                 } else {
-                    t.on_surface_variant
+                    t.text_faint
                 };
                 ui.cv.icon("moon", x, cy - 7, 2, c);
                 ui.zone(r, Act::NightToggle, Cur::Pointer);
@@ -1054,10 +1031,10 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
             // шкала или график — как у цп и памяти: подпись, заполнение, процент работы вентиляторов
             if st.set.fan_style != "rpm" {
                 let label = "fan";
-                let lw = ui.w(BAR, label);
+                let lw = ui.w(PX, label);
                 let gw = if st.set.fan_style == "number" { 0 } else { 48 };
                 let txt = format!("{}%", (f.pct() * 100.0).round());
-                let nw = ui.w(BAR, &txt).max(ui.w(BAR, "88%"));
+                let nw = ui.w(PX, &txt).max(ui.w(PX, "88%"));
                 let w = lw + 6 + gw + if gw > 0 { 6 } else { 0 } + nw;
                 if measure {
                     return w;
@@ -1065,17 +1042,13 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
                 let r = R::new(x, 0, w, H - 1);
                 let hov = ui.hover(r);
                 ui.text_in(
-                    BAR,
+                    PX,
                     R::new(x, 0, lw, H - 1),
                     label,
-                    if hov {
-                        t.on_surface_variant
-                    } else {
-                        t.on_surface_variant
-                    },
+                    if hov { t.text_dim } else { t.text_faint },
                 );
                 let gx = x + lw + 6;
-                let col = if f.critical { t.primary } else { t.primary };
+                let col = if f.critical { t.ember } else { t.red };
                 if st.set.fan_style == "graph" {
                     let pts = f.h_pct.tail(24);
                     for (i, p) in pts.iter().enumerate() {
@@ -1083,57 +1056,53 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
                         ui.cv.fill(
                             R::new(gx + i as i32 * 2, cy + 7 - hh, 2, hh),
                             if i == pts.len() - 1 {
-                                t.primary
+                                t.ember
                             } else {
                                 col.fade(0.8)
                             },
                         );
                     }
-                    ui.cv.fill(R::new(gx, cy + 8, 48, 1), t.outline_variant);
+                    ui.cv.fill(R::new(gx, cy + 8, 48, 1), t.border);
                 } else if gw > 0 {
                     ui.cv.gauge(
                         R::new(gx, cy - 5, 48, 10),
                         6,
                         f.pct(),
                         col,
-                        t.surface_container_high.lerp(t.outline_variant, 0.45),
+                        t.surface_hi.lerp(t.border, 0.45),
                         2,
                     );
                 }
                 let tx = gx + gw + if gw > 0 { 6 } else { 0 };
                 ui.text_in(
-                    BAR,
+                    PX,
                     R::new(tx, 0, nw, H - 1),
                     &txt,
-                    if f.critical {
-                        t.primary
-                    } else {
-                        t.on_surface_variant
-                    },
+                    if f.critical { t.ember } else { t.text_dim },
                 );
                 ui.zone(r, Act::Popup("fan"), Cur::Pointer);
                 return w;
             }
             let txt = f.rpm.map_or("—".to_string(), |r| r.to_string());
-            let w = 14 + 5 + ui.w(BAR, "8888").max(ui.w(BAR, &txt));
+            let w = 14 + 5 + ui.w(PX, "8888").max(ui.w(PX, &txt));
             if !measure {
                 let r = R::new(x - 2, 0, w + 4, H - 1);
                 let hov = ui.hover(r);
                 let c = if f.critical {
-                    t.primary
+                    t.ember
                 } else if st.popup_is("fan") || hov {
-                    t.on_surface
+                    t.text_hi
                 } else if f.curve {
-                    t.primary
+                    t.red
                 } else {
-                    t.on_surface
+                    t.text
                 };
                 ui.cv.icon("fan", x, cy - 7, 2, c);
                 ui.text_in(
-                    BAR,
+                    PX,
                     R::new(x + 19, 0, w - 19, H - 1),
                     &txt,
-                    if f.critical { t.primary } else { t.on_surface },
+                    if f.critical { t.ember } else { t.text },
                 );
                 ui.zone(r, Act::Popup("fan"), Cur::Pointer);
             }
@@ -1152,11 +1121,11 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
                     st.popup_is("wallhaven")
                 };
                 let c = if open {
-                    t.primary
+                    t.red
                 } else if ui.hover(r) {
-                    t.on_surface
+                    t.text_hi
                 } else {
-                    t.on_surface_variant
+                    t.text_dim
                 };
                 ui.cv.icon(
                     if m == "walls" { "image" } else { "cloud" },
@@ -1220,7 +1189,7 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
                 CastTarget::Output(n) => n.clone(),
                 CastTarget::Nothing => String::new(),
             };
-            let tw = ui.w(BAR, &label).min(160);
+            let tw = ui.w(PX, &label).min(160);
             let w = if idle {
                 14
             } else {
@@ -1233,7 +1202,7 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
                     cy - 7,
                     2,
                     if idle {
-                        t.on_surface_variant
+                        t.text_faint
                     } else {
                         crate::privacy::RED
                     },
@@ -1245,7 +1214,7 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
                     tx += 22;
                 }
                 if !idle {
-                    ui.text_in(BAR, R::new(tx, 0, tw, H - 1), &label, t.on_surface);
+                    ui.text_in(PX, R::new(tx, 0, tw, H - 1), &label, t.text);
                 }
             }
             w
@@ -1259,11 +1228,11 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
             if !measure {
                 let r = R::new(x - 2, 0, 18, H - 1);
                 let c = if st.popup_is("hidden") || ui.hover(r) {
-                    t.on_surface
+                    t.text_hi
                 } else if st.set.hide_apps.is_empty() {
-                    t.on_surface_variant
+                    t.text_dim
                 } else {
-                    t.primary
+                    t.red
                 };
                 ui.cv.icon("lock", x, cy - 7, 2, c);
                 ui.zone(r, Act::Popup("hidden"), Cur::Pointer);
@@ -1274,7 +1243,7 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
             let n = st.notifs.history.len();
             let w = 14
                 + if n > 0 {
-                    4 + ui.w(BAR, &n.to_string())
+                    4 + ui.w(PX, &n.to_string())
                 } else {
                     0
                 };
@@ -1283,23 +1252,18 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
                 let hov = ui.hover(r);
                 let quiet = st.quiet();
                 let c = if quiet {
-                    t.on_surface_variant
+                    t.text_faint
                 } else if hov {
-                    t.on_surface
+                    t.text_hi
                 } else if n > 0 {
-                    t.primary
+                    t.red
                 } else {
-                    t.on_surface_variant
+                    t.text_dim
                 };
                 ui.cv
                     .icon(if quiet { "bellx" } else { "bell" }, x, cy - 7, 2, c);
                 if n > 0 {
-                    ui.text_in(
-                        BAR,
-                        R::new(x + 18, 0, 30, H - 1),
-                        &n.to_string(),
-                        t.on_surface,
-                    );
+                    ui.text_in(PX, R::new(x + 18, 0, 30, H - 1), &n.to_string(), t.text);
                 }
                 ui.zone(r, Act::Popup("cal"), Cur::Pointer);
             }
@@ -1391,18 +1355,18 @@ fn tasks(ui: &mut Ui, st: &State, out: &str, area: R) {
         let fill = if w.focused {
             t.selection
         } else if hov {
-            t.surface_container_high
+            t.surface_hi
         } else if hidden {
             CLEAR
         } else {
-            t.surface_container
+            t.surface
         };
         let outline = if w.focused || hov {
-            t.primary
+            t.red
         } else if hidden {
-            t.outline_variant.fade(0.6)
+            t.border.fade(0.6)
         } else {
-            t.outline_variant
+            t.border
         };
         ui.cv.pxbox(
             r,
@@ -1412,17 +1376,17 @@ fn tasks(ui: &mut Ui, st: &State, out: &str, area: R) {
         );
         if w.focused {
             ui.cv
-                .fill(R::new(r.x + 4, r.bottom() - 3, r.w - 8, 1), t.primary);
+                .fill(R::new(r.x + 4, r.bottom() - 3, r.w - 8, 1), t.ember);
         }
         if w.urgent && !w.focused {
-            ui.cv.outline(r, t.primary, 1);
+            ui.cv.outline(r, t.ember, 1);
         }
         let mut cx = r.x + 6;
         let icon = icons::icon_for(&st.apps, &w.app_id);
         ui.app_icon(&icon, cx, r.cy() - 8, 16, if hidden { 0.45 } else { 1.0 });
         cx += 22;
         if hidden {
-            ui.cv.icon("min", cx, r.cy() - 7, 2, t.on_surface_variant);
+            ui.cv.icon("min", cx, r.cy() - 7, 2, t.text_faint);
             cx += 20;
         }
         let title = if w.title.is_empty() {
@@ -1431,18 +1395,13 @@ fn tasks(ui: &mut Ui, st: &State, out: &str, area: R) {
             &w.title
         };
         let c = if w.focused {
-            t.on_surface
+            t.text_hi
         } else if hidden {
-            t.on_surface_variant
+            t.text_faint
         } else {
-            t.on_surface
+            t.text
         };
-        ui.text_in(
-            font::BAR,
-            R::new(cx, r.y, r.right() - cx - 6, r.h),
-            title,
-            c,
-        );
+        ui.text_in(font::PX, R::new(cx, r.y, r.right() - cx - 6, r.h), title, c);
         ui.zone(r, Act::Task(w.id), Cur::Pointer);
         x += iw + tg;
     }

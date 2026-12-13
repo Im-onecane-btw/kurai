@@ -32,8 +32,12 @@ pub struct Widget {
     pub size: String,
     /// accent | bright | ok | warn | text
     pub color: String,
+    /// непрозрачность виджета в процентах
+    pub opacity: u8,
     /// подложка-панель или прямо по обоям
     pub frame: bool,
+    /// тень под пиксельной подложкой
+    pub shadow: bool,
     pub label: bool,
     /// часы: секунды, дата; заметка: текст
     pub seconds: bool,
@@ -62,7 +66,9 @@ impl Default for Widget {
             anim: "scroll".into(),
             size: "m".into(),
             color: "accent".into(),
+            opacity: 100,
             frame: true,
+            shadow: true,
             label: true,
             seconds: true,
             date: true,

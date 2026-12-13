@@ -9,7 +9,8 @@ use crate::font::PX;
 use crate::gfx::{BoxStyle, R};
 use crate::ui::{Act, Cur, Tone, Ui};
 use crate::widgets::{
-    clock_fit, color, name_of, sizes_of, ANIMS, CLOCK_STYLES, COLORS, KINDS, SOURCES, STYLES,
+    clock_fit, color, name_of, sizes_of, ANIMS, CLOCK_STYLES, COLORS, KINDS, OPACITIES, SOURCES,
+    STYLES,
 };
 
 const PAD: i32 = 12;
@@ -85,6 +86,9 @@ fn rows(w: &Widget, menu: bool) -> Vec<Row> {
     }
     if w.kind != "wallclock" {
         show.push(("подложка", "frame", w.frame));
+        if w.frame {
+            show.push(("тень подложки", "shadow", w.shadow));
+        }
     }
     v.push(Row::Sec("показывать"));
     for pair in show.chunks(2) {
@@ -92,6 +96,7 @@ fn rows(w: &Widget, menu: bool) -> Vec<Row> {
     }
     v.push(Row::Sec("оформление"));
     v.push(Row::Chips("размер", "size", sizes_of(&w.kind)));
+    v.push(Row::Chips("прозрачность", "opacity", OPACITIES));
     v.push(Row::Colors);
     if is_clock(w) {
         v.push(Row::Sec("слой"));
@@ -210,6 +215,12 @@ pub fn body(ui: &mut Ui, w: &Widget, x0: i32, y0: i32, menu: bool) -> i32 {
                     "source" => &w.source,
                     "style" => &w.style,
                     "anim" => &w.anim,
+                    "opacity" => match w.opacity {
+                        85 => "85",
+                        70 => "70",
+                        55 => "55",
+                        _ => "100",
+                    },
                     _ => &w.size,
                 };
                 let ax = x0 + 92;

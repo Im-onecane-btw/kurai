@@ -49,7 +49,7 @@ use wayland_protocols::wp::fractional_scale::v1::client::{
 };
 use wayland_protocols::wp::viewporter::client::{wp_viewport, wp_viewporter};
 
-pub const BAR_H: i32 = 36;
+pub const BAR_H: i32 = 32;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Modal {
@@ -465,6 +465,8 @@ pub struct State {
     pub dock_leave: Option<Instant>,
     /// прыжки при запуске: программа, начало, сколько у неё было окон (новое окно — стоп)
     pub dock_bounce: Vec<(String, Instant, usize)>,
+    pub dock_prev: Option<crate::dock::DockPrev>,
+    pub dock_prev_hover: Option<(usize, Instant)>,
     /// «чпок» значка при щелчке: программа и начало
     pub dock_pop: Option<(String, Instant)>,
     /// огоньки окон: фокус программы плавно (с какой силы, к чему, с какого момента)
@@ -481,6 +483,7 @@ pub struct State {
     pub dock_mag: std::cell::Cell<crate::dock::Mag>,
     pub trash_full: bool,
     /// столы-точки: активный стол сейчас, прошлый и когда сменился (анимация в баре)
+    pub ws_anim: std::cell::Cell<(u64, u64, Instant)>,
     /// выбор обоев: папка, клетки, миниатюры видимых строк
     pub walls: crate::walls::Walls,
     /// островок (island.rs): живое событие, ширина, раскрытие; его редактор во вкладке «бар»
@@ -756,6 +759,8 @@ impl State {
             dock_hover: false,
             dock_leave: None,
             dock_bounce: vec![],
+            dock_prev: None,
+            dock_prev_hover: None,
             dock_pop: None,
             dock_focus: Default::default(),
             dock_urgent: Default::default(),
@@ -764,6 +769,7 @@ impl State {
             icons_built: None,
             dock_mag: std::cell::Cell::new(crate::dock::Mag::default()),
             trash_full: false,
+            ws_anim: std::cell::Cell::new((0, 0, Instant::now())),
             walls: Default::default(),
             island: Default::default(),
             isl_ed: Default::default(),
