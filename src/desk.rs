@@ -910,7 +910,7 @@ impl App {
                 SKind::Desk,
                 &out,
                 Layer::Background,
-                "yami-desk",
+                "kurai-desk",
                 Anchor::all(),
                 (0, 0),
                 (0, 0, 0, 0),

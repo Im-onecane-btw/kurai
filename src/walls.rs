@@ -724,7 +724,7 @@ impl App {
             SKind::Modal,
             out,
             Layer::Overlay,
-            "yami-walls",
+            "kurai-walls",
             anchor,
             (w, h + 12),
             margin,
@@ -785,7 +785,7 @@ mod tests {
     use super::*;
 
     fn tmp(name: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("yami-walls-{name}-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("kurai-walls-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         d

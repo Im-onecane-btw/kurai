@@ -606,13 +606,13 @@ pub(crate) fn tab_look(ui: &mut Ui, st: &State, b: R) {
             ix += 34;
         }
     }
-    // где действует стиль: шелл и вся система (тема yami-icons)
+    // где действует стиль: шелл и вся система (тема kurai-icons)
     let hint = if st.icons_job.is_some() {
         "собираю тему значков для системы…"
     } else if s.icon_style == "orig" {
         ""
     } else {
-        "и во всей системе — тема значков yami-icons"
+        "и во всей системе — тема значков kurai-icons"
     };
     if s.icon_pixel && s.icon_style != "orig" {
         y += 30;

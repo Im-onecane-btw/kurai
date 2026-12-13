@@ -287,7 +287,7 @@ mod tests {
 
     #[test]
     fn copies_get_numbered_names() {
-        let d = std::env::temp_dir().join(format!("yami-fileops-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("kurai-fileops-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         std::fs::write(d.join("notes.txt"), "x").unwrap();

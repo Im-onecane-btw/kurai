@@ -108,7 +108,7 @@ fn block(t: &str) -> Option<(usize, usize)> {
 }
 
 /// поставить тему и размер в блок cursor конфига niri (нет блока — дописать в конец). niri сам
-/// перечитывает конфиг. Перед первой правкой — копия рядом (config.kdl.yami-bak)
+/// перечитывает конфиг. Перед первой правкой — копия рядом (config.kdl.kurai-bak)
 fn niri(theme: &str, size: i32) {
     let conf = niri_conf();
     let Ok(t) = std::fs::read_to_string(&conf) else {
@@ -142,7 +142,7 @@ fn niri(theme: &str, size: i32) {
     if text == t {
         return;
     }
-    let bak = conf.with_extension("kdl.yami-bak");
+    let bak = conf.with_extension("kdl.kurai-bak");
     if !bak.exists() {
         let _ = std::fs::copy(&conf, &bak);
     }

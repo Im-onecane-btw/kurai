@@ -26,9 +26,9 @@ use wayland_client::protocol::wl_shm;
 const Q: i32 = 4;
 
 /// пространство имён всех слоёв эффектов обоев (атмосфера, часы, ореол, объект) — то же, что у
-/// самих обоев: правило niri `place-within-backdrop` для yami-wall держит их на месте вместе с
+/// самих обоев: правило niri `place-within-backdrop` для kurai-wall держит их на месте вместе с
 /// обоями. Иначе при смене стола и в обзоре они ехали бы со столом, а обои стояли — объект двоится
-pub const WALL_NS: &str = "yami-wall";
+pub const WALL_NS: &str = "kurai-wall";
 
 pub const MODES: &[(&str, &str)] = &[
     ("off", "выкл"),
@@ -264,13 +264,15 @@ pub fn fog_k(st: &State) -> f32 {
     }
 }
 
-fn light_on(st: &State) -> bool {
-    st.set.fx_light.mode != "off" && st.set.fx_light.strength > 0.0
+fn light_on(_st: &State) -> bool {
+    // в Kurai световых эффектов на обоях нет
+    false
 }
 
 /// есть ли что рисовать на поверхности атмосферы
-pub fn on(st: &State) -> bool {
-    fog_k(st) > 0.0 || light_on(st)
+pub fn on(_st: &State) -> bool {
+    // туман/иней и свет на обоях отключены в Kurai
+    false
 }
 
 /// плывёт ли что-то (нужны кадры)

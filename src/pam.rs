@@ -107,7 +107,7 @@ pub fn check(password: &str) -> bool {
     };
     if sys.is_none() {
         let _ = std::fs::create_dir_all(&dir);
-        let f = dir.join("yami-lock");
+        let f = dir.join("kurai-lock");
         if std::fs::read_to_string(&f)
             .map(|t| t != SERVICE)
             .unwrap_or(true)
@@ -116,7 +116,7 @@ pub fn check(password: &str) -> bool {
         }
     }
     let (Ok(svc), Ok(pass), Ok(cdir)) = (
-        CString::new(sys.unwrap_or("yami-lock")),
+        CString::new(sys.unwrap_or("kurai-lock")),
         CString::new(password),
         CString::new(dir.to_string_lossy().as_bytes()),
     ) else {

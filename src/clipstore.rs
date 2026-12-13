@@ -946,7 +946,7 @@ mod tests {
     fn tmp() -> PathBuf {
         static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
         let n = N.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-        let d = std::env::temp_dir().join(format!("yami-clip-test-{}-{n}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("kurai-clip-test-{}-{n}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         d
     }

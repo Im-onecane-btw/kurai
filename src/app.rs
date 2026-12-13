@@ -1331,7 +1331,7 @@ impl App {
                     SKind::Wall,
                     &n,
                     Layer::Background,
-                    "yami-wall",
+                    "kurai-wall",
                     Anchor::all(),
                     (0, 0),
                     (0, 0, 0, 0),

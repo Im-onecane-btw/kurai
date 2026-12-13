@@ -28,6 +28,7 @@ impl App {
             .with_accent2(s.accent2_rgb())
             .apply();
         kurai_px::gfx::set_reveal(kurai_px::gfx::Reveal::from_id(&s.reveal), s.reveal_grain);
+        s.apply_design();
         // набор значков системы сменился — собрать заново
         let iset = crate::icontheme::source_theme(&s.icon_theme_prev);
         if iset != self.res.iset {

@@ -475,6 +475,9 @@ fn hour_col(i: usize, last: usize, cols: usize) -> usize {
 impl App {
     /// из tick: пора спросить — одна нить на запрос
     pub fn weather_tick(&mut self) {
+        // погоды в Kurai нет: сеть не трогаем
+        return;
+        #[allow(unreachable_code)]
         if self.st.weather_busy {
             return;
         }

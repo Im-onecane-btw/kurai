@@ -1019,25 +1019,9 @@ impl App {
                 self.destroy(id);
             }
             let thick = self::thick(&self.st);
-            // зона резерва: док не перекрывает окна, кроме временного показа по ховеру
-            // на занятом столе (тогда он поверх, как macOS, и окна не дёргаются)
-            let empty = self
-                .st
-                .wm
-                .active_ws(&out)
-                .map(|ws| self.st.wm.windows_on(ws.id).is_empty())
-                .unwrap_or(true);
-            let hover_reveal = self.st.dock_hover
-                && match self.st.set.dock_hide.as_str() {
-                    "never" => false,
-                    "smart" => !empty,
-                    _ => true,
-                };
-            let excl = if hover_reveal {
-                -1
-            } else {
-                thick + self.st.set.dock_margin
-            };
+            // зона резерва: док не перекрывает окна никогда, в том числе при скрытии —
+            // при показе окна всегда сдвигаются, а не оказываются под доком
+            let excl = thick + self.st.set.dock_margin;
             let p = panel(&self.st, w, h);
             match dock {
                 Some(id) => {
@@ -1066,7 +1050,7 @@ impl App {
                         SKind::Dock,
                         &out,
                         Layer::Top,
-                        "yami-dock",
+                        "kurai-dock",
                         anchor,
                         (w, h),
                         margin,
@@ -1089,7 +1073,7 @@ impl App {
                     SKind::DockEdge,
                     &out,
                     Layer::Top,
-                    "yami-dock-edge",
+                    "kurai-dock-edge",
                     anchor,
                     (ew, eh),
                     (top_m, 0, bot_m, 0),

@@ -7,7 +7,7 @@
 // по спектру, ~60 в секунду; в тишине — нижний ряд клеток, кадр не меняется и не перерисовывается.
 // Настройки — во вкладке «стол».
 // Поверхность — на слое обоев, создана после обоев (над ними) и, как обои, в фоне обзора niri
-// (layer-rule place-within-backdrop для yami-wall и yami-edge): в обзоре кайма стоит на месте во
+// (layer-rule place-within-backdrop для kurai-wall и kurai-edge): в обзоре кайма стоит на месте во
 // весь экран, а не уменьшается со столами — одна и та же, без подмены при входе и выходе.
 
 use crate::app::{App, SKind, State};
@@ -114,7 +114,7 @@ impl App {
                 SKind::Edge,
                 &out,
                 Layer::Background,
-                "yami-edge",
+                "kurai-edge",
                 Anchor::all(),
                 (0, 0),
                 (0, 0, 0, 0),

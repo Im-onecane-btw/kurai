@@ -831,14 +831,14 @@ impl Default for Settings {
             font_shell: String::new(),
             font_widgets: String::new(),
             dock_pins: [
-                "yami-files",
+                "foot",
                 "kitty",
                 "librewolf",
                 "firefox",
                 "chromium",
                 "org.telegram.desktop",
                 "steam",
-                "yami-view",
+                "kitty",
             ]
             .iter()
             .map(|s| s.to_string())
@@ -877,7 +877,7 @@ impl Default for Settings {
             notif_max: 4,
             notif_history: 50,
             notif_images: true,
-            media_art_net: true,
+            media_art_net: false,
             smart_pause: false,
             smart_pause_delay: 0.6,
             media_viz: "bars".into(),
@@ -1324,6 +1324,32 @@ impl Settings {
     }
 
     /// применить дизайн-пресет к пиксельному рендеру (углы и тень панелей)
+    /// пресет дизайна целиком: поля по имени (pixel/material/nothing); false — такого нет
+    pub fn apply_design_preset(&mut self, name: &str) -> bool {
+        match name {
+            "pixel" => {
+                self.design = "pixel".into();
+                self.glass = 0.78; self.tint = 1.0;
+                self.dock_shape = "pixel".into(); self.bar_radius = 0; self.dock_radius = 12;
+                self.icon_style = "orig".into();
+            }
+            "material" => {
+                self.design = "material".into();
+                self.glass = 0.55; self.tint = 1.0;
+                self.dock_shape = "round".into(); self.bar_radius = 12; self.dock_radius = 20;
+                self.icon_style = "themed".into();
+            }
+            "nothing" => {
+                self.design = "nothing".into();
+                self.glass = 1.0; self.tint = 0.15;
+                self.dock_shape = "pixel".into(); self.bar_radius = 0; self.dock_radius = 0;
+                self.icon_style = "mono".into();
+            }
+            _ => return false,
+        }
+        true
+    }
+
     pub fn apply_design(&self) {
         let (notch, shadow) = match self.design.as_str() {
             "material" | "nothing" => (0, false),

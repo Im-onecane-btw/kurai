@@ -116,7 +116,7 @@ impl App {
             SKind::OvMedia,
             &out,
             Layer::Overlay,
-            "yami-ovmedia",
+            "kurai-ovmedia",
             anchor,
             (w + 2 * SHADE, H + SHADE + RISE),
             margin,

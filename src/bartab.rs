@@ -632,6 +632,14 @@ fn bar_layout(ui: &mut Ui, st: &State, b: R, y: i32) -> i32 {
     let mut y = title(ui, b.x, y, b.w, "форма бара");
     let cw = (b.w - 24) / 3;
     let col = |i: i32| b.x + i * (cw + 12);
+    opt_btn(
+        ui,
+        R::new(col(0), y, cw, 26),
+        "дизайн",
+        s.design.as_str(),
+        Act::Drop("design"),
+    );
+    y += 32;
     ui.toggle(
         R::new(col(0), y, cw, 40),
         "плавает",

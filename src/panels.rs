@@ -97,7 +97,7 @@ impl App {
             match m {
                 Modal::Power => "yami-power",
                 Modal::Reply => "yami-reply",
-                Modal::Walls | Modal::Launcher | Modal::Clipboard => "yami-walls",
+                Modal::Walls | Modal::Launcher | Modal::Clipboard => "kurai-walls",
             },
             Anchor::empty(),
             (w, h + 12),

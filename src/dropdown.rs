@@ -139,6 +139,14 @@ pub fn spec(st: &State, key: &str) -> Option<(Opts, String)> {
             list(&[("magnify", "увеличение под курсором"), ("none", "нет")]),
             s.dock_anim.clone(),
         ),
+        "design" => (
+            list(&[
+                ("pixel", "пиксельный (Kurai)"),
+                ("material", "Material You"),
+                ("nothing", "Nothing OS"),
+            ]),
+            s.design.clone(),
+        ),
         "bar_center_align" => (
             list(&[("center", "по центру"), ("after-left", "за началом")]),
             s.bar_center_align.clone(),
@@ -411,6 +419,9 @@ impl App {
             "dock_shape" => s.dock_shape = v,
             "dock_dot_style" => s.dock_dot_style = v,
             "dock_label_style" => s.dock_label_style = v,
+            "design" => {
+                s.apply_design_preset(&v);
+            }
             "bar_center_align" => s.bar_center_align = v,
             "bar_pos" => s.bar_pos = v,
             "wall_fit" => s.wall_fit = v,

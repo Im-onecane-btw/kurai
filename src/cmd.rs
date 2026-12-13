@@ -348,29 +348,9 @@ fn design(y: &Sty, args: &[&str]) -> i32 {
         println!("\n   {}", y.dim("switch: kurai design material|nothing|pixel"));
         return 0;
     };
-    match name {
-        "pixel" => {
-            s.design = "pixel".into();
-            s.glass = 0.78; s.tint = 1.0;
-            s.dock_shape = "pixel".into(); s.bar_radius = 0; s.dock_radius = 12;
-            s.icon_style = "orig".into();
-        }
-        "material" => {
-            s.design = "material".into();
-            s.glass = 0.55; s.tint = 1.0;
-            s.dock_shape = "round".into(); s.bar_radius = 12; s.dock_radius = 20;
-            s.icon_style = "themed".into();
-        }
-        "nothing" => {
-            s.design = "nothing".into();
-            s.glass = 1.0; s.tint = 0.15;
-            s.dock_shape = "pixel".into(); s.bar_radius = 0; s.dock_radius = 0;
-            s.icon_style = "mono".into();
-        }
-        _ => {
-            eprintln!(" {} {}", y.bad("x"), format!("no such design: {name} (kurai design lists them)"));
-            return 2;
-        }
+    if !s.apply_design_preset(name) {
+        eprintln!(" {} {}", y.bad("x"), format!("no such design: {name} (kurai design lists them)"));
+        return 2;
     }
     if crate::config::write_atomic(&crate::config::settings_path(), &s.to_json()).is_err() {
         return 1;
