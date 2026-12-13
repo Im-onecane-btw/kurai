@@ -96,7 +96,7 @@ fn banner(y: &Sty) {
     println!(
         " {} {}  {}",
         y.acc("▚▞"),
-        y.head(&format!("YAMI-LITE {}", env!("CARGO_PKG_VERSION"))),
+        y.head(&format!("KURAI {}", env!("CARGO_PKG_VERSION"))),
         y.dim(&crate::tf!(
             "пиксельный шелл для {}",
             "pixel shell for {}",
@@ -341,11 +341,11 @@ fn send(y: &Sty, cmd: &str) -> i32 {
 fn design(y: &Sty, args: &[&str]) -> i32 {
     let mut s = Settings::load();
     let Some(&name) = args.first() else {
-        for d in ["pixel", "material", "nothing"] {
+        for d in ["pixel", "material"] {
             let mark = if s.design == d { y.acc("●") } else { " ".into() };
             println!("   {mark} {}", y.bold(d));
         }
-        println!("\n   {}", y.dim("switch: kurai design material|nothing|pixel"));
+        println!("\n   {}", y.dim("switch: kurai design material|pixel"));
         return 0;
     };
     if !s.apply_design_preset(name) {

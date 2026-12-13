@@ -46,7 +46,7 @@ visualizer = []
 launcher = []
 clipboard = []
 snap = []
-full = ["wallhaven", "desktop", "recolor", "visualizer", "launcher", "clipboard", "snap"]
+full = ["desktop", "recolor", "visualizer", "launcher", "clipboard", "snap"]
 # компоновщик (install.sh --sway / --hyprland / --umbriel / --labwc); без них — niri. Вместе нельзя
 hyprland = []
 

@@ -1335,15 +1335,9 @@ impl Settings {
             }
             "material" => {
                 self.design = "material".into();
-                self.glass = 0.55; self.tint = 1.0;
-                self.dock_shape = "round".into(); self.bar_radius = 12; self.dock_radius = 20;
+                self.glass = 0.92; self.tint = 1.0;
+                self.dock_shape = "round".into(); self.bar_radius = 16; self.dock_radius = 20;
                 self.icon_style = "themed".into();
-            }
-            "nothing" => {
-                self.design = "nothing".into();
-                self.glass = 1.0; self.tint = 0.15;
-                self.dock_shape = "pixel".into(); self.bar_radius = 0; self.dock_radius = 0;
-                self.icon_style = "mono".into();
             }
             _ => return false,
         }
@@ -1352,7 +1346,7 @@ impl Settings {
 
     pub fn apply_design(&self) {
         let (notch, shadow) = match self.design.as_str() {
-            "material" | "nothing" => (0, false),
+            "material" => (0, false),
             _ => (2, true),
         };
         kurai_px::gfx::set_design(notch, shadow);

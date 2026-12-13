@@ -46,6 +46,16 @@ pub const PRESETS: &[Preset] = &[
         name: "сумрак",
         accent: 0x8a5cf0,
     },
+    Preset {
+        id: "mint",
+        name: "мята",
+        accent: 0x3fb68b,
+    },
+    Preset {
+        id: "rose",
+        name: "роза",
+        accent: 0xe05a7a,
+    },
 ];
 
 #[derive(Clone, Copy, Debug)]

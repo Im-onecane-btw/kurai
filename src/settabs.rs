@@ -1574,7 +1574,7 @@ pub(crate) fn tab_about(ui: &mut Ui, st: &State, b: R) {
     let t = ui.t;
     let mut y = b.y;
     let face = crate::font::px(32);
-    ui.text(face, b.x, y, "YAMI-LITE", t.red);
+    ui.text(face, b.x, y, "KURAI", t.red);
     y += ui.f.line(face) + 4;
     let mods = crate::features::list();
     let mods = if mods.is_empty() {

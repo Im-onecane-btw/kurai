@@ -143,7 +143,6 @@ pub fn spec(st: &State, key: &str) -> Option<(Opts, String)> {
             list(&[
                 ("pixel", "пиксельный (Kurai)"),
                 ("material", "Material You"),
-                ("nothing", "Nothing OS"),
             ]),
             s.design.clone(),
         ),

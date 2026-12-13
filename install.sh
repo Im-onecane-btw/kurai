@@ -11,7 +11,6 @@ usage() {
     cat <<'EOF'
 kurai installer
 
-  --wallhaven   Wallhaven wallpaper search and download
   --desktop     desktop icons from ~/Desktop, drag and drop, file clipboard
   --recolor     recolor folder icons to the accent (Papirus, Neuwaita)
   --visualizer  pixel sound visualizer along the screen edges
@@ -37,7 +36,6 @@ add() { features="${features:+$features,}$1"; }
 
 while [ $# -gt 0 ]; do
     case "$1" in
-        --wallhaven) add wallhaven ;;
         --desktop) add desktop ;;
         --recolor) add recolor ;;
         --visualizer) add visualizer ;;
