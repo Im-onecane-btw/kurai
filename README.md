@@ -1,73 +1,112 @@
-# Kurai
+<div align="center">
+  <img src="assets/kurai.svg" width="112" alt="Kurai pixel logo">
+  <h1>Kurai</h1>
+  <p><strong>A pixel-first desktop shell for Wayland</strong></p>
+  <p>Bar · islands · dock · widgets · system controls</p>
+  <p>
+    <img alt="Wayland" src="https://img.shields.io/badge/platform-Wayland-8b6cff?style=flat-square">
+    <img alt="Rust" src="https://img.shields.io/badge/built%20with-Rust-dea584?style=flat-square">
+    <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-7a9e7e?style=flat-square">
+  </p>
+</div>
 
-<img src="assets/kurai.svg" width="96" alt="Kurai logo">
+Kurai (暗い, “dark”) is a lightweight, hand-drawn shell for **Hyprland** and
+**niri**. It is a fork of [yami-lite](https://github.com/wioletowa/yami-lite),
+itself based on [yami](https://github.com/Trendorin/yami). Kurai keeps the
+pixel-art feel while adding its own bar, dock, icon theme, and controls.
 
-Пиксельный рабочий стол для Wayland. **Kurai** (暗い — «тёмный») — форк
-[yami-lite](https://github.com/wioletowa/yami-lite), который основан на
-[yami](https://github.com/Trendorin/yami). Лицензия MIT, шрифты OFL.
+## The feel
 
-## Чем Kurai отличается от yami-lite
+- **Pixel by default.** Crisp corners, deliberate shadows, and a compact bar
+  that can unfold into configurable islands.
+- **A dock that behaves.** It reserves screen space so windows stay clear of it.
+- **One palette across the desktop.** Generate themed folder and app icons from
+  the current accent, with wallpaper-based color extraction available.
+- **Useful at a glance.** Desktop widgets, notifications, media, network,
+  audio, Bluetooth, power, and settings live in the same shell.
+- **Small hot paths.** System sensors are sampled only while their modules are
+  visible.
 
-- **Hyprland и niri**: бэкенды sway/labwc/umbriel вырезаны из кода и сборки.
-- Вырезано лишнее: `fan` (ThinkPad-вентилятор), `walldepth` (onnxruntime), `privacy` (niri-only).
-- В базовой сборке включён `snap` — встроенные скриншоты (область с разметкой, окно, экран, OCR/QR).
-- Свои имя, бинарь `kurai`, конфиги `~/.config/kurai`, иконка и тема значков.
+## Install
 
-## Сборка
+Clone the repository, then run the installer from its root:
 
 ```sh
-cd src
-./install.sh    # Hyprland (по умолчанию) + desktop,recolor,visualizer,launcher,clipboard,wallhaven,snap
-./install.sh --niri   # или сборка под niri
+git clone https://github.com/Im-onecane-btw/kurai.git
+cd kurai
+./install.sh --all
 ```
 
-Бинарь — в `~/.local/bin/kurai`, там же значок и ярлык. Нужен только cargo/rustc.
+This builds for Hyprland and installs `kurai` to `~/.local/bin`. For niri, add
+`--niri`:
 
-## Модули
+```sh
+./install.sh --all --niri
+```
 
-| Флаг | Что даёт |
-|---|---|
-| `--desktop` | иконки рабочего стола (~/Desktop), drag-and-drop, файловый буфер |
-| `--recolor` | папки в цвете акцента (Papirus, Neuwaita) |
-| `--visualizer` | пиксельный визуализатор звука по краям экрана |
-| `--launcher` | встроенный лаунчер: приложения, калькулятор, валюты, перевод |
-| `--clipboard` | история буфера обмена (текст, код, цвета, картинки, файлы) |
-| `--wallhaven` | поиск и загрузка обоев с wallhaven.cc |
-| `--snap` | скриншоты: область с разметкой, окно, экран, текст и QR |
+The installer needs Rust and Cargo. GTK 3 and Polkit development files are also
+needed to build Kurai’s optional graphical authentication agent. Without them,
+the shell still builds; the installer prints a notice and skips that helper.
 
-## Дизайн
+Run `./install.sh --help` to see module and installation options. `--all`
+enables every optional module; running `./install.sh` builds the core only.
 
-Переключается командой `kurai design pixel|material|nothing` (пресет в
-`~/.config/kurai/settings.json`): pixel — ступенчатые углы и жёсткая тень,
-material — квадратные углы, мягкое стекло, dock round, иконки themed,
-nothing — монохром, без тени, dock pixel, иконки mono. Виджеты и панели
-следуют за пресетом автоматически.
+## Modules
 
-Бар по умолчанию — островок (`barIsland`), док всегда виден и **резервирует
-место** (exclusive zone): окна не уезжают под док. Исключение — временный
-показ по ховеру на занятом столе.
+| Option | Adds |
+| --- | --- |
+| `--desktop` | Desktop icons, drag and drop, file clipboard |
+| `--recolor` | Accent-colored folder icons for Papirus and Neuwaita |
+| `--visualizer` | Pixel audio visualizer along screen edges |
+| `--launcher` | App launcher, calculator, currency conversion, translation |
+| `--clipboard` | Clipboard history for text, images, files, and more |
+| `--snap` | Screenshots with markup, text recognition, and QR support |
 
-Значки программ при стиле, отличном от `orig`, генерируются от акцента
-палитры (а акцент по умолчанию — из обоев): тема `kurai-icons` (24/48/96/128),
-наследуется от прежней системной темы и ставится системно (GTK/KDE/qt6ct).
+## Make it yours
 
-Производительность: датчики (cpu/ram/temp/…) опрашиваются раз в секунду
-только когда их модули реально видны в баре/островке/попапах.
+Switch the shell design from the command line or settings:
 
-## Конфиг и автозапуск
+```sh
+kurai design          # list available designs
+kurai design pixel
+kurai design material
+```
 
-Настройки: `~/.config/kurai/settings.json` (`kurai config list/set/get`),
-всё меняется в GUI (Super+I по умолчанию в нашем hyprland.lua).
+Pixel is the default, with crisp corners and firm shadows. Material uses softer
+surfaces and rounded shapes. The bar can run as a full-width panel or as
+separate, event-driven islands; tune its modules and behavior in settings.
+
+Kurai can generate the `kurai-icons` theme in several sizes from the active
+accent, which can follow the wallpaper palette. The generated theme inherits
+from the previous icon theme so applications without a custom icon still have
+a fallback.
+
+The built-in Polkit prompt follows Kurai’s pixel style. It is built when GTK 3
+and Polkit development files are present.
+
+## Configure
+
+Open shell settings with the configured shortcut, or edit the JSON file at
+`~/.config/kurai/settings.json`. The CLI can inspect and change settings too:
+
+```sh
+kurai config list
+kurai config get barIsland
+kurai config set barIsland true
+```
+
+Start Kurai from your compositor’s session startup. A minimal Hyprland example:
 
 ```lua
--- hyprland.lua
-hl.on("hyprland.start", function() hl.exec_cmd("kurai") end)
-hl.bind("SUPER + R", function() return hl.dsp.exec_cmd("kurai msg launcher") end)
-hl.bind("SUPER + V", function() return hl.dsp.exec_cmd("kurai clipboard") end)
-hl.bind("Print",     function() return hl.dsp.exec_cmd("kurai snap area") end)
+hl.on("hyprland.start", function()
+    hl.exec_cmd("kurai")
+end)
 ```
 
-## Статус
+Use `kurai help` for shell commands and `kurai help msg` for commands sent to a
+running shell.
 
-Ранний форк: собирается из исходников, релизов пока нет. Дальше по плану —
-вырезать оставшееся мёртвое niri-окружение и добавить своё поверх.
+## Project
+
+Kurai is an independent, early-stage fork. It focuses on Hyprland and niri and
+keeps the upstream MIT license. Fonts retain their respective OFL licenses.
