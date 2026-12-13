@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=kurai
+GenericName=Desktop shell
+GenericName[ru]=Шелл рабочего стола
+Comment=Pixel shell for niri: starts the shell, or opens its settings
+Comment[ru]=Пиксельный шелл для niri: запуск, а если уже работает — настройки
+Exec=kurai
+Icon=kurai
+Terminal=false
+Categories=Settings;DesktopSettings;
+StartupWMClass=kurai-settings
