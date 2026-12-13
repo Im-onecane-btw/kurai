@@ -11,6 +11,7 @@ use std::process::Command;
 pub enum Kind {
     Px,
     Jp,
+    Sans,
 }
 
 #[derive(Clone, Copy, Hash, Eq, PartialEq, Debug)]
@@ -26,6 +27,10 @@ pub const PX: Face = Face {
 pub const PX24: Face = Face {
     kind: Kind::Px,
     px: 24,
+};
+pub const BAR: Face = Face {
+    kind: Kind::Sans,
+    px: 16,
 };
 
 pub fn px(size: u16) -> Face {
@@ -91,6 +96,7 @@ pub struct Fonts {
     // индексы в srcs: порядок поиска глифа для каждого вида
     chain_px: Vec<usize>,
     chain_jp: Vec<usize>,
+    chain_sans: Vec<usize>,
     cache: HashMap<(Face, char), Option<Glyph>>,
     adv_cache: HashMap<(Face, char), i32>,
     pub ellipsis: &'static str,
@@ -259,10 +265,12 @@ impl Fonts {
         };
         let chain_px = chain(&[custom, tiny, mono, dot, sans, cjk, emoji]);
         let chain_jp = chain(&[dot, tiny, cjk, sans]);
+        let chain_sans = chain(&[sans, cjk, emoji, tiny, dot]);
         let mut f = Fonts {
             srcs,
             chain_px,
             chain_jp,
+            chain_sans,
             cache: HashMap::new(),
             adv_cache: HashMap::new(),
             ellipsis: "…",
@@ -297,6 +305,7 @@ impl Fonts {
         }
         let chain_px: Vec<usize> = (0..srcs.len()).collect();
         let chain_jp: Vec<usize> = chain_px.iter().rev().copied().collect();
+        let chain_sans = chain_px.clone();
         let ellipsis = if srcs[0].font.glyph_id('…').0 == 0 {
             ".."
         } else {
@@ -306,6 +315,7 @@ impl Fonts {
             srcs,
             chain_px,
             chain_jp,
+            chain_sans,
             cache: HashMap::new(),
             adv_cache: HashMap::new(),
             ellipsis,
@@ -316,6 +326,7 @@ impl Fonts {
         match k {
             Kind::Px => &self.chain_px,
             Kind::Jp => &self.chain_jp,
+            Kind::Sans => &self.chain_sans,
         }
     }
 

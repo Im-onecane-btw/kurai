@@ -49,7 +49,7 @@ use wayland_protocols::wp::fractional_scale::v1::client::{
 };
 use wayland_protocols::wp::viewporter::client::{wp_viewport, wp_viewporter};
 
-pub const BAR_H: i32 = 32;
+pub const BAR_H: i32 = 36;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Modal {
@@ -481,7 +481,6 @@ pub struct State {
     pub dock_mag: std::cell::Cell<crate::dock::Mag>,
     pub trash_full: bool,
     /// столы-точки: активный стол сейчас, прошлый и когда сменился (анимация в баре)
-    pub ws_anim: std::cell::Cell<(u64, u64, Instant)>,
     /// выбор обоев: папка, клетки, миниатюры видимых строк
     pub walls: crate::walls::Walls,
     /// островок (island.rs): живое событие, ширина, раскрытие; его редактор во вкладке «бар»
@@ -765,7 +764,6 @@ impl State {
             icons_built: None,
             dock_mag: std::cell::Cell::new(crate::dock::Mag::default()),
             trash_full: false,
-            ws_anim: std::cell::Cell::new((0, 0, Instant::now())),
             walls: Default::default(),
             island: Default::default(),
             isl_ed: Default::default(),

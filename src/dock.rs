@@ -1099,6 +1099,17 @@ impl App {
 
     /// тик: курсор ушёл давно — спрятать
     pub fn dock_tick(&mut self) {
+        // страховка от пропущенного Leave (поверхность уничтожена, смена стола,
+        // курсор ушёл за край, не заходя на док): указатель не на доке/полоске —
+        // запускаем обычный таймер скрытия
+        if self.st.dock_hover && self.st.dock_leave.is_none() && self.st.menu.is_none() {
+            let on_dock = self.ptr.is_some_and(|(sid, _, _)| {
+                matches!(self.surf_kind(sid), Some(SKind::Dock | SKind::DockEdge))
+            });
+            if !on_dock {
+                self.st.dock_leave = Some(Instant::now());
+            }
+        }
         if let Some(t) = self.st.dock_leave {
             if t.elapsed().as_millis() > 650 && self.st.menu.is_none() {
                 self.st.dock_leave = None;

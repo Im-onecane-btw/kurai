@@ -110,7 +110,7 @@ impl App {
                 if self.st.tip.is_some() && self.surf_kind(sid) == Some(SKind::Bar) {
                     self.privacy_tip_close();
                 }
-                if self.surf_kind(sid) == Some(SKind::Dock) {
+                if matches!(self.surf_kind(sid), Some(SKind::Dock | SKind::DockEdge)) {
                     self.dock_hover(false);
                 }
                 match self.surf_kind(sid) {
