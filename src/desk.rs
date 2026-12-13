@@ -466,7 +466,7 @@ fn events(buf: &[u8]) -> Vec<(u32, u32, String)> {
 pub fn spawn(dir: PathBuf, hidden: bool, tx: Sender<Msg>) {
     use std::sync::atomic::Ordering;
     let me = GEN.fetch_add(1, Ordering::SeqCst) + 1;
-    std::thread::Builder::new()
+    std::thread::Builder::new().stack_size(512 * 1024)
         .name("desk".into())
         .spawn(move || {
             let _ = std::fs::create_dir_all(&dir);

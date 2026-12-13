@@ -39,7 +39,7 @@ fn inhibit(c: &Connection) -> Option<zbus::zvariant::OwnedFd> {
 /// нить сна: возвращает, куда главная сообщит «заперто»
 pub fn spawn(tx: Sender<Msg>) -> mpsc::Sender<()> {
     let (ack_tx, ack_rx) = mpsc::channel::<()>();
-    std::thread::Builder::new()
+    std::thread::Builder::new().stack_size(512 * 1024)
         .name("sleep".into())
         .spawn(move || {
             let Some(c) = crate::net::system() else {

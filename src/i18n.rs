@@ -157,6 +157,8 @@ const PAIRS: &[(&str, &str)] = &[
     ("место", "place"),
     ("картинки и значки программ", "app pictures and icons"),
     ("службы", "services"),
+    ("встроенный Polkit-агент Kurai", "Kurai built-in Polkit agent"),
+    ("выкл. — запросами занимается внешний агент", "off: an external agent handles requests"),
     ("выключи, если пользуешься mako или dunst", "turn off if you use mako or dunst"),
     ("выключи, если трей держит другая программа", "turn off if another app hosts the tray"),
     ("команда — в настройках модуля «лаунчер»", "the command is in the «launcher» module settings"),

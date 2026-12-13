@@ -63,12 +63,25 @@ else
     cargo build --release
 fi
 
+# The built-in visual Polkit agent uses the system Polkit session helper, not a local password check.
+if pkg-config --exists gtk+-3.0 polkit-agent-1; then
+    cc -O2 -Wall -Wextra src/polkit_agent.c -o target/release/kurai-polkit-agent \
+        $(pkg-config --cflags --libs gtk+-3.0 polkit-agent-1)
+else
+    echo "Polkit agent not built: install GTK 3 and polkit development files" >&2
+fi
+
 if [ "$install" = 1 ]; then
     mkdir -p "$prefix"
     # заменить файл, а не писать в него: запущенный шелл держит старый бинарник
     cp target/release/kurai "$prefix/kurai.new"
     mv -f "$prefix/kurai.new" "$prefix/kurai"
     echo "installed: $prefix/kurai"
+    if [ -x target/release/kurai-polkit-agent ]; then
+        cp target/release/kurai-polkit-agent "$prefix/kurai-polkit-agent.new"
+        mv -f "$prefix/kurai-polkit-agent.new" "$prefix/kurai-polkit-agent"
+        echo "installed: $prefix/kurai-polkit-agent"
+    fi
     # значок и ярлык: `kurai` запускает шелл, а работающему открывает настройки
     # (окно настроек, app-id kurai-settings, — со своим значком)
     data="${XDG_DATA_HOME:-$HOME/.local/share}"

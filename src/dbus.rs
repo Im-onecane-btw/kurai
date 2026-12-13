@@ -820,7 +820,7 @@ pub fn tray_menu_click(svc: &str, path: &str, id: i32) {
 /// notif, tray: шелл — сервер уведомлений и хозяин трея (настройки → службы); выключенное
 /// отдаётся другим (mako, dunst, waybar)
 pub fn spawn(tx: Sender<Msg>, notif: bool, tray: bool) {
-    std::thread::Builder::new()
+    std::thread::Builder::new().stack_size(512 * 1024)
         .name("dbus".into())
         .spawn(move || {
             let Ok(c) = Connection::session() else {

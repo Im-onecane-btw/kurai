@@ -56,7 +56,7 @@ pub fn serve(tx: Sender<Msg>) {
         return;
     };
     let _ = std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o600));
-    std::thread::Builder::new()
+    std::thread::Builder::new().stack_size(512 * 1024)
         .name("ipc".into())
         .spawn(move || {
             for s in l.incoming().flatten() {

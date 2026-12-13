@@ -44,8 +44,37 @@ fn icons_dir() -> PathBuf {
 /// собрать тему в фоне: по готовности в канал — удалось ли и текст ошибки
 pub fn build(w: Want, src_theme: String, names: Vec<String>) -> mpsc::Receiver<Result<(), String>> {
     let (tx, rx) = mpsc::channel();
-    std::thread::spawn(move || {
-        let _ = tx.send(run(&w, &src_theme, &names));
+    // генерация — в дочернем процессе (kurai --generate-icons): пик памяти
+    // декодирования иконок умирает вместе с ним, главный шелл не раздувается
+    std::thread::Builder::new().stack_size(512 * 1024).spawn(move || {
+        use std::io::Write as _;
+        let send = (|| -> Result<(), String> {
+            let exe = kurai_px::paths::self_exe();
+            let mut child = std::process::Command::new(exe)
+                .args([
+                    "--generate-icons".to_string(),
+                    w.style.clone(),
+                    w.accent.to_string(),
+                    if w.light { "1".into() } else { "0".into() },
+                    src_theme.clone(),
+                ])
+                .stdin(std::process::Stdio::piped())
+                .spawn()
+                .map_err(|e| e.to_string())?;
+            if let Some(mut si) = child.stdin.take() {
+                for n in &names {
+                    let _ = writeln!(si, "{n}");
+                }
+            }
+            let st = child.wait().map_err(|e| e.to_string())?;
+            if st.success() {
+                kurai_px::trim_heap();
+                Ok(())
+            } else {
+                Err(format!("генератор значков завершился с {st}"))
+            }
+        })();
+        let _ = tx.send(send);
     });
     rx
 }
@@ -70,7 +99,7 @@ fn save_png(img: &kurai_px::gfx::Img, path: &Path) -> std::io::Result<()> {
     buf.save(path).map_err(std::io::Error::other)
 }
 
-fn run(w: &Want, src_theme: &str, names: &[String]) -> Result<(), String> {
+pub fn run(w: &Want, src_theme: &str, names: &[String]) -> Result<(), String> {
     let style = Style::from_id(&w.style);
     let mut ic = kurai_px::icons::Icons::new(src_theme);
     let root = icons_dir();
@@ -160,6 +189,39 @@ fn ini_set(path: &Path, section: &str, key: &str, val: &str, create: bool) {
         let _ = std::fs::create_dir_all(d);
     }
     let _ = std::fs::write(path, out.join("\n") + "\n");
+}
+
+/// точка входа дочернего процесса генерации: стиль, акцент, светлая, тема-источник, имена из stdin
+pub fn generate_cli(args: &[&str]) -> i32 {
+    use std::io::Read as _;
+    let (Some(style), Some(accent), Some(light), Some(src)) =
+        (args.get(0), args.get(1), args.get(2), args.get(3))
+    else {
+        eprintln!("usage: kurai --generate-icons <style> <accent> <0|1> <source-theme> < names");
+        return 2;
+    };
+    let Ok(accent) = accent.parse::<u32>() else { return 2 };
+    let mut buf = String::new();
+    if std::io::stdin().read_to_string(&mut buf).is_err() {
+        return 1;
+    }
+    let names: Vec<String> = buf
+        .lines()
+        .map(|l| l.trim().to_string())
+        .filter(|l| !l.is_empty())
+        .collect();
+    let w = Want {
+        style: style.to_string(),
+        accent,
+        light: light == &"1",
+    };
+    match run(&w, src, &names) {
+        Ok(()) => 0,
+        Err(e) => {
+            eprintln!("kurai: тема значков: {e}");
+            1
+        }
+    }
 }
 
 /// сделать тему значков системной: GTK 3/4 (settings.ini), gsettings (GNOME-программы и

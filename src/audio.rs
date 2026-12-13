@@ -321,7 +321,7 @@ pub fn spawn(tx: Sender<Msg>) {
         }
     });
     let tx2 = tx.clone();
-    std::thread::Builder::new()
+    std::thread::Builder::new().stack_size(512 * 1024)
         .name("audio".into())
         .spawn(move || {
             // пауза перед новым pactl: 2 с, а если он раз за разом сразу выходит (звукового сервера
@@ -442,7 +442,7 @@ fn fft(re: &mut [f32], im: &mut [f32]) {
 }
 
 fn viz_thread(tx: Sender<Msg>) {
-    std::thread::Builder::new()
+    std::thread::Builder::new().stack_size(512 * 1024)
         .name("viz".into())
         .spawn(move || {
             let _ = VIZ_THREAD.set(std::thread::current());

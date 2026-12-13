@@ -197,7 +197,7 @@ fn snapshot(urgent: &[u64]) -> Option<Snap> {
 /// нити: события только будят (и несут «срочное»), срез собирается пачкой
 pub fn spawn_stream(send: impl Fn(Raw) + Send + 'static) {
     let (tx, rx) = mpsc::channel::<Option<u64>>();
-    std::thread::Builder::new()
+    std::thread::Builder::new().stack_size(512 * 1024)
         .name("hypr-events".into())
         .spawn(move || loop {
             if let Some(s) = dir().and_then(|d| UnixStream::connect(d.join(".socket2.sock")).ok()) {
@@ -213,7 +213,7 @@ pub fn spawn_stream(send: impl Fn(Raw) + Send + 'static) {
             std::thread::sleep(Duration::from_secs(1));
         })
         .ok();
-    std::thread::Builder::new()
+    std::thread::Builder::new().stack_size(512 * 1024)
         .name("hypr-state".into())
         .spawn(move || {
             let mut urgent: Vec<u64> = vec![];

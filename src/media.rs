@@ -155,11 +155,11 @@ fn watch_players(tx: Sender<Msg>) {
 
 pub fn spawn(tx: Sender<Msg>) {
     let t = tx.clone();
-    std::thread::Builder::new()
+    std::thread::Builder::new().stack_size(512 * 1024)
         .name("mpris".into())
         .spawn(move || watch_players(t))
         .ok();
-    std::thread::Builder::new()
+    std::thread::Builder::new().stack_size(512 * 1024)
         .name("media".into())
         .spawn(move || {
             // кто что умеет (повтор, перемешивание) — по одному вопросу шине на плеер

@@ -611,6 +611,7 @@ pub struct App {
     pub(crate) screencopy: Option<wayland_protocols_wlr::screencopy::v1::client::zwlr_screencopy_manager_v1::ZwlrScreencopyManagerV1>,
     pub(crate) snap_pending: Option<crate::snapcap::Pending>,
     pub(crate) snap_press: Option<(u32, &'static str)>,
+    pub(crate) polkit_agent: Option<std::process::Child>,
 }
 
 pub(crate) const LOCK_BASE: u32 = u32::MAX - 64;
@@ -941,7 +942,10 @@ pub fn run() {
         },
         snap_pending: None,
         snap_press: None,
+        polkit_agent: None,
     };
+
+    app.polkit_agent_sync();
 
     if imported {
         app.set_saved.clear();
@@ -1015,6 +1019,15 @@ pub fn run() {
             .exec();
         eprintln!("restart: {e}");
         std::process::exit(1);
+    }
+}
+
+impl Drop for App {
+    fn drop(&mut self) {
+        if let Some(mut child) = self.polkit_agent.take() {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
     }
 }
 

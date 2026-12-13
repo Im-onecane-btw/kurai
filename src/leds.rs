@@ -48,7 +48,7 @@ fn any_on(l: &[PathBuf]) -> bool {
 }
 
 pub fn spawn(tx: Sender<Msg>) {
-    let _ = std::thread::Builder::new()
+    let _ = std::thread::Builder::new().stack_size(512 * 1024)
         .name("leds".into())
         .spawn(move || {
             let bl = backlight();
@@ -83,7 +83,7 @@ pub fn set_brightness(v: f32) {
     static TX: std::sync::OnceLock<std::sync::mpsc::Sender<f32>> = std::sync::OnceLock::new();
     let tx = TX.get_or_init(|| {
         let (tx, rx) = std::sync::mpsc::channel::<f32>();
-        let _ = std::thread::Builder::new()
+        let _ = std::thread::Builder::new().stack_size(512 * 1024)
             .name("brightness".into())
             .spawn(move || {
                 let Some((path, max)) = backlight() else {

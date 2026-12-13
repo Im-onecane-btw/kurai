@@ -658,7 +658,7 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32, owner: bool) -> R {
                 if n > 0 {
                     dots(ui, st, p, mid.round() as i32, n, k, urgent, dim, vert);
                 }
-                ui.zone(r, Act::DockItem(*j), Cur::Pointer);
+                ui.zone(r, Act::DockItem(it.id.clone()), Cur::Pointer);
                 if hov && st.set.dock_labels {
                     let label = if it.wins.len() == 1 && !it.wins[0].title.is_empty() {
                         it.wins[0].title.clone()
@@ -1094,9 +1094,8 @@ impl App {
         }
         let dock = self.find(&SKind::Dock).into_iter().next();
         if show {
-            for id in self.find(&SKind::DockEdge) {
-                self.destroy(id);
-            }
+            // полоску не уничтожаем: курсор на самом краю остаётся на ней, иначе
+            // уничтожение/пересоздание полоски под неподвижным курсором даёт цикл показ/скрытие
             let thick = self::thick(&self.st);
             // зона резерва: док не перекрывает окна никогда, в том числе при скрытии —
             // при показе окна всегда сдвигаются, а не оказываются под доком
@@ -1139,6 +1138,18 @@ impl App {
                     if let Some(s) = self.surfs.get_mut(&id) {
                         s.input = Some(vec![p]);
                         s.anchor_side = format!("{}:{:?}:{excl}", self.st.set.dock_side, margin);
+                    }
+                    // указатель мог остаться на уничтоженной поверхности — перевесить на док
+                    if let Some((old, px, py)) = self.ptr {
+                        if self.surf_kind(old).is_none() {
+                            let (nx, ny) = match self.st.set.dock_side.as_str() {
+                                "left" => (w as f64 - (2.0 - px), py),
+                                "right" => (px, py),
+                                "top" => (px, py),
+                                _ => (px, h as f64 - (2.0 - py)),
+                            };
+                            self.ptr = Some((id, nx, ny));
+                        }
                     }
                 }
             }
@@ -1290,7 +1301,7 @@ impl App {
         });
         let hov: Option<usize> = match &zone {
             Some(z) => match &z.act {
-                Act::DockItem(i) => Some(*i),
+                Act::DockItem(id) => items(&self.st).iter().position(|x| &x.id == id),
                 Act::DockPrev(id) => {
                     let pid = *id;
                     let list = items(&self.st);
@@ -1377,7 +1388,9 @@ impl App {
         // запускаем обычный таймер скрытия
         if self.st.dock_hover && self.st.dock_leave.is_none() && self.st.menu.is_none() {
             let on_dock = self.ptr.is_some_and(|(sid, _, _)| {
-                matches!(self.surf_kind(sid), Some(SKind::Dock | SKind::DockEdge))
+                // указатель на уничтоженной поверхности (полоска сменилась доком) — ещё на доке
+                self.surf_kind(sid).is_none()
+                    || matches!(self.surf_kind(sid), Some(SKind::Dock | SKind::DockEdge))
             });
             if !on_dock {
                 self.st.dock_leave = Some(Instant::now());
@@ -1425,9 +1438,9 @@ impl App {
         }
     }
 
-    pub fn dock_click(&mut self, i: usize, button: u32, sid: u32, zone: R) {
+    pub fn dock_click(&mut self, id: &str, button: u32, sid: u32, zone: R) {
         let list = items(&self.st);
-        let Some(it) = list.get(i).cloned() else {
+        let Some(it) = list.iter().find(|x| x.id == id).cloned() else {
             return;
         };
         if self.st.set.anim() {
@@ -1446,7 +1459,7 @@ impl App {
                 ws.sort_by(|a, b| b.ts.partial_cmp(&a.ts).unwrap_or(std::cmp::Ordering::Equal));
                 if let Some(f) = ws.iter().position(|w| w.focused) {
                     if ws.len() == 1 {
-                        self.st.wm.toggle_minimize(ws[0].id);
+                        self.st.wm.focus(ws[0].id);
                     } else {
                         // по кругу: следующее по id после фокусного
                         let mut by_id = it.wins.clone();
@@ -1462,9 +1475,9 @@ impl App {
         }
     }
 
-    pub fn dock_wheel(&mut self, i: usize, up: bool) {
+    pub fn dock_wheel(&mut self, id: &str, up: bool) {
         let list = items(&self.st);
-        let Some(it) = list.get(i) else { return };
+        let Some(it) = list.iter().find(|x| x.id == id) else { return };
         if it.wins.len() < 2 {
             return;
         }

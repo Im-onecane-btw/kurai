@@ -475,7 +475,7 @@ impl App {
                     }
                 }
             }
-            Act::DockItem(i) => self.dock_click(i, button, sid, zone),
+            Act::DockItem(id) => self.dock_click(&id, button, sid, zone),
             Act::DockPrev(id) => { self.st.wm.focus(id); self.st.dock_prev = None; self.sync_dock(); }
             Act::DockTrash => App::open_dir("trash:///".into()),
             Act::Pavu => {
@@ -561,7 +561,7 @@ impl App {
             Act::Ws(_) => {
                 self.st.wm.act(crate::wm::Do::WsStep(up));
             }
-            Act::DockItem(i) => self.dock_wheel(i, up),
+            Act::DockItem(id) => self.dock_wheel(&id, up),
             Act::TimerWheel(id) => self.timer_wheel(id, up),
             Act::WatchTime => self.timer_wheel(crate::timer::TAB, up),
             Act::CalcList | Act::CalcHist(_) => self.calc_scroll(up),

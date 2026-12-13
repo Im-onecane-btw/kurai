@@ -223,7 +223,7 @@ pub fn sync(cfg: Cfg, tx: &Sender<Msg>) {
     let s = TX.get_or_init(|| {
         let (s, r) = mpsc::channel();
         let tx = tx.clone();
-        std::thread::Builder::new()
+        std::thread::Builder::new().stack_size(512 * 1024)
             .name("smartpause".into())
             .spawn(move || run(r, tx))
             .ok();
@@ -263,7 +263,7 @@ fn run(rx: mpsc::Receiver<Ev>, ui: Sender<Msg>) {
     // настройки — в тот же поток событий
     {
         let t = ev_tx.clone();
-        std::thread::Builder::new()
+        std::thread::Builder::new().stack_size(512 * 1024)
             .name("smartpause-cfg".into())
             .spawn(move || {
                 for e in rx {
@@ -301,7 +301,7 @@ fn run(rx: mpsc::Receiver<Ev>, ui: Sender<Msg>) {
     };
     {
         let t = ev_tx.clone();
-        std::thread::Builder::new()
+        std::thread::Builder::new().stack_size(512 * 1024)
             .name("smartpause-own".into())
             .spawn(move || {
                 for m in owners_it.flatten() {
@@ -316,7 +316,7 @@ fn run(rx: mpsc::Receiver<Ev>, ui: Sender<Msg>) {
     }
     {
         let t = ev_tx.clone();
-        std::thread::Builder::new()
+        std::thread::Builder::new().stack_size(512 * 1024)
             .name("smartpause-prop".into())
             .spawn(move || {
                 for m in props_it.flatten() {

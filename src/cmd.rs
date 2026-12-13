@@ -506,6 +506,7 @@ pub fn run(args: &[String]) -> i32 {
             );
             0
         }
+        Some("--generate-icons") => crate::icontheme::generate_cli(&a[1..]),
         Some("cutout") => crate::cutout::cli(&a[1..]),
         Some("msg") => {
             let cmd = a[1..].join(" ");

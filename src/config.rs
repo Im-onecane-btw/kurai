@@ -356,6 +356,8 @@ pub struct Settings {
     /// тема курсора на всю систему (cursor.rs): "" — не трогать, какая стоит
     pub cursor_theme: String,
     pub cursor_size: i32,
+    /// Использовать встроенный Kurai Polkit-агент; иначе слот остаётся внешнему агенту.
+    pub polkit_builtin: bool,
 
     // система
     pub lock_after: u32,
@@ -775,6 +777,7 @@ impl Default for Settings {
             bar_hide: "never".into(),
             cursor_theme: String::new(),
             cursor_size: 24,
+            polkit_builtin: true,
             lock_after: 10,
             screen_off_after: 15,
             dnd: false,

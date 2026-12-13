@@ -563,7 +563,7 @@ pub fn refresh_bt(tx: Sender<Msg>) {
 }
 
 pub fn spawn_bt(tx: Sender<Msg>) {
-    std::thread::Builder::new()
+    std::thread::Builder::new().stack_size(512 * 1024)
         .name("bluez".into())
         .spawn(move || {
             let Some(c) = system() else { return };

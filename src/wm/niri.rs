@@ -67,7 +67,7 @@ pub fn game_focused() -> bool {
 
 /// нить: читает поток событий, при обрыве переподключается
 pub fn spawn_stream(send: impl Fn(Raw) + Send + 'static) {
-    std::thread::Builder::new()
+    std::thread::Builder::new().stack_size(512 * 1024)
         .name("niri-events".into())
         .spawn(move || loop {
             if let Some(path) = socket() {

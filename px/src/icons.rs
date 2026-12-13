@@ -279,7 +279,7 @@ impl Icons {
             .find(name, size)
             .and_then(|p| load_file(&p, size))
             .map(std::rc::Rc::new);
-        self.imgs.insert(key, img.clone());
+        { if self.imgs.len() > 512 { self.imgs.clear(); } self.imgs.insert(key, img.clone()); }
         img
     }
 
@@ -292,7 +292,7 @@ impl Icons {
             return i.clone();
         }
         let img = load_file(p, size).map(std::rc::Rc::new);
-        self.imgs.insert(key, img.clone());
+        { if self.imgs.len() > 512 { self.imgs.clear(); } self.imgs.insert(key, img.clone()); }
         img
     }
 
@@ -359,7 +359,7 @@ impl Icons {
             .and_then(|p| load_file(&p, src))
             .map(|r| std::rc::Rc::new(pixelate(&r, size, &self.ramp, self.tint)))
             .or_else(|| self.generic(size));
-        self.imgs.insert(key, img.clone());
+        { if self.imgs.len() > 512 { self.imgs.clear(); } self.imgs.insert(key, img.clone()); }
         img
     }
 
@@ -392,7 +392,7 @@ impl Icons {
                 self.light,
             ))
         });
-        self.imgs.insert(key, img.clone());
+        { if self.imgs.len() > 512 { self.imgs.clear(); } self.imgs.insert(key, img.clone()); }
         img
     }
 
@@ -430,7 +430,7 @@ impl Icons {
             .app_path(name, size)
             .and_then(|p| load_file(&p, size))
             .map(std::rc::Rc::new);
-        self.imgs.insert(key, img.clone());
+        { if self.imgs.len() > 512 { self.imgs.clear(); } self.imgs.insert(key, img.clone()); }
         img
     }
 
@@ -482,7 +482,7 @@ impl Icons {
                 px,
             })
         });
-        self.imgs.insert(key, img.clone());
+        { if self.imgs.len() > 512 { self.imgs.clear(); } self.imgs.insert(key, img.clone()); }
         img
     }
 

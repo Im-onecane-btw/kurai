@@ -1414,7 +1414,7 @@ impl App {
         }
         let job = c.job;
         let tx = self.tx.clone();
-        let _ = std::thread::Builder::new()
+        let _ = std::thread::Builder::new().stack_size(512 * 1024)
             .name("clip-previews".into())
             .spawn(move || {
                 // сначала файлы (быстро), потом картинки

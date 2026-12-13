@@ -775,6 +775,15 @@ pub(crate) fn tab_system(ui: &mut Ui, st: &State, b: R) {
             act,
         );
     }
+    let y = y + 42;
+    let _ = title(ui, b.x, y, b.w, "службы");
+    ui.toggle(
+        R::new(b.x, y + 26, b.w, 40),
+        "встроенный Polkit-агент Kurai",
+        "выкл. — запросами занимается внешний агент",
+        s.polkit_builtin,
+        Act::SBool("polkit_builtin"),
+    );
 }
 
 /// одно место на всё: ночной свет по солнцу и погода

@@ -46,7 +46,7 @@ fn users() -> Vec<String> {
 }
 
 pub fn spawn(tx: Sender<Msg>) {
-    let _ = std::thread::Builder::new()
+    let _ = std::thread::Builder::new().stack_size(512 * 1024)
         .name("camera".into())
         .spawn(move || {
             // SAFETY: inotify — обычный fd этой нити, читается только здесь

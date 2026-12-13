@@ -57,6 +57,7 @@ impl App {
             self.st.icons_built = None;
             return;
         }
+        kurai_px::trim_heap();
         self.icons_sync();
     }
 }

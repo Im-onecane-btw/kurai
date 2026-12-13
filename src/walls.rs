@@ -174,7 +174,7 @@ fn spawn(
     q: Arc<(Mutex<Q>, Condvar)>,
     send: impl Fn(usize, Option<Img>) -> bool + Send + 'static,
 ) {
-    let _ = std::thread::Builder::new()
+    let _ = std::thread::Builder::new().stack_size(512 * 1024)
         .name("walls".into())
         .spawn(move || {
             let mut made = 0;
@@ -502,7 +502,7 @@ impl App {
             self.tx.clone(),
             self.st.set.walls_sort != "name",
         );
-        let _ = std::thread::Builder::new()
+        let _ = std::thread::Builder::new().stack_size(512 * 1024)
             .name("walls-list".into())
             .spawn(move || {
                 let d = go.unwrap_or_else(|| dir(&wd, cur.as_deref()));

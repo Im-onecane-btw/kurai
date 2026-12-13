@@ -1313,7 +1313,7 @@ impl Scan {
 
 /// нить поиска: раз в секунду, пока модуль стоит; шлёт список, когда он изменился
 pub fn spawn(tx: calloop::channel::Sender<Msg>, want: Arc<AtomicBool>) {
-    let _ = std::thread::Builder::new()
+    let _ = std::thread::Builder::new().stack_size(512 * 1024)
         .name("jobs".into())
         .spawn(move || {
             // SAFETY: sysconf без побочных эффектов

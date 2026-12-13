@@ -164,7 +164,7 @@ pub fn spawn(tx: Sender<Msg>, shared: Shared, blobs: PathBuf) -> Result<Handle, 
     // SAFETY: только что открыт, владелец — мы
     let wake = unsafe { OwnedFd::from_raw_fd(wake) };
     let thread_wake = wake.try_clone().map_err(|e| e.to_string())?;
-    std::thread::Builder::new()
+    std::thread::Builder::new().stack_size(512 * 1024)
         .name("clipboard".into())
         .spawn(move || {
             if let Err(e) = run(conn, queue, state, crx, thread_wake) {

@@ -61,7 +61,33 @@ impl App {
         self.sync_bar();
         self.cursor_sync();
         self.peek_sync();
+        self.polkit_agent_sync();
         self.dirty_all();
+    }
+
+    pub(crate) fn polkit_agent_sync(&mut self) {
+        let enabled = self.st.set.polkit_builtin;
+        let running = self
+            .polkit_agent
+            .as_mut()
+            .is_some_and(|child| child.try_wait().ok().flatten().is_none());
+        if !enabled {
+            if let Some(mut child) = self.polkit_agent.take() {
+                let _ = child.kill();
+                let _ = child.wait();
+            }
+            return;
+        }
+        if running { return; }
+        self.polkit_agent = None;
+        let Ok(exe) = std::env::current_exe() else { return };
+        let helper = exe.with_file_name("kurai-polkit-agent");
+        self.polkit_agent = std::process::Command::new(helper)
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .ok();
     }
 
     /// тема курсора сменилась — разослать по системе (в нити: gsettings, flatpak). Размер тронули,

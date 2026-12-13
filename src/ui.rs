@@ -277,7 +277,7 @@ pub enum Act {
     WDel(u32),
     WMenu(u32),
     EditDone,
-    DockItem(usize),
+    DockItem(String),
     DockPrev(u64),
     DockLauncher,
     DockTrash,

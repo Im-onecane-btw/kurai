@@ -165,7 +165,7 @@ pub struct Snap {
 impl Wm {
     pub fn new() -> Wm {
         let (tx, rx) = mpsc::channel::<Do>();
-        std::thread::Builder::new()
+        std::thread::Builder::new().stack_size(512 * 1024)
             .name("wm-act".into())
             .spawn(move || {
                 while let Ok(a) = rx.recv() {
