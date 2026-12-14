@@ -135,9 +135,10 @@ pub fn eval(expr: &str) -> Result<f64, ()> {
 /// ответ: целое — без точки, иначе до 10 значащих цифр; очень большое и малое — с порядком
 pub fn fmt(v: f64) -> String {
     let v = if v == 0.0 { 0.0 } else { v };
+    let neg = v < 0.0;
     let a = v.abs();
     if a != 0.0 && !(1e-6..1e15).contains(&a) {
-        let s = format!("{:.9e}", v);
+        let s = format!("{:.9e}", a);
         // Безопасный split: ищем 'e' в строке
         let (m, e) = if let Some(idx) = s.find('e') {
             s.split_at(idx)
@@ -145,7 +146,9 @@ pub fn fmt(v: f64) -> String {
             (&s, "0")
         };
         let m = m.trim_end_matches('0').trim_end_matches('.');
-        return format!("{m}e{e}").replace('-', "−");
+        let s = format!("{m}e{e}");
+        let s = if neg { format!("−{}", s.trim_start_matches('−')) } else { s };
+        return s;
     }
     let digits = (9 - a.log10().floor().max(0.0) as i32).max(0) as usize;
     let s = format!("{:.*}", digits, v);
@@ -154,5 +157,6 @@ pub fn fmt(v: f64) -> String {
     } else {
         s
     };
-    s.replace('-', "−")
+    let s = if neg { format!("−{}", s.trim_start_matches('−')) } else { s };
+    s
 }

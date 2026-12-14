@@ -149,21 +149,27 @@ fn cat_aliases(cat: &str) -> &'static str {
 
 fn matches_query(emoji: &str, cat: &str, query: &str) -> bool {
     let q = query.trim().to_lowercase();
-    !q.is_empty()
-        && (emoji.to_lowercase().contains(&q)
-            || aliases(emoji).contains(&q)
-            || cat_aliases(cat).contains(&q))
+    if q.is_empty() {
+        return false;
+    }
+    let emoji_lower = emoji.to_lowercase();
+    !emoji_lower.is_empty()
+        && (emoji_lower.contains(&q)
+            || aliases(emoji).to_lowercase().contains(&q)
+            || cat_aliases(cat).to_lowercase().contains(&q))
 }
 
 fn with_tone(emoji: &str, tone: u8) -> String {
-    let base = emoji.trim_end_matches('\u{fe0f}');
+    // Remove variation selector-16 (\u{fe0f}) if present - it's a Unicode compatibility marker
+    let base = emoji.strip_suffix('\u{fe0f}').unwrap_or(emoji);
     if tone == 0
         || !GESTURE
             .iter()
-            .any(|gesture| gesture.trim_end_matches('\u{fe0f}') == base)
+            .any(|gesture| gesture.strip_suffix('\u{fe0f}').unwrap_or(gesture) == base)
     {
         return emoji.to_string();
     }
+    // Append the tone mark to the base emoji
     format!("{base}{}", TONES[(tone.min(5) - 1) as usize])
 }
 
