@@ -597,6 +597,8 @@ pub struct App {
     pub(crate) screencopy: Option<wayland_protocols_wlr::screencopy::v1::client::zwlr_screencopy_manager_v1::ZwlrScreencopyManagerV1>,
     pub(crate) snap_pending: Option<crate::snapcap::Pending>,
     pub(crate) snap_press: Option<(u32, &'static str)>,
+    /// отпечаток кадра прошлого flush(): тот же — рендерить нечего (см. render::flush)
+    pub prev_frame_hash: Option<u64>,
     pub(crate) polkit_agent: Option<std::process::Child>,
 }
 
@@ -922,6 +924,7 @@ pub fn run() {
         },
         snap_pending: None,
         snap_press: None,
+        prev_frame_hash: None,
         polkit_agent: None,
     };
 
