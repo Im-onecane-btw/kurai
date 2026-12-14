@@ -245,7 +245,11 @@ impl App {
                         }
                     }
                     let z = self.zone_at(sid, x, y);
-                    if z.map(|z| z.act == p.act).unwrap_or(false) && p.button == button {
+                    // зона под курсором могла сдвинуться за время анимации увеличения:
+                    // клик считаем тем же, если курсор всё ещё внутри зоны нажатия
+                    let same = z.as_ref().map(|z| z.act == p.act).unwrap_or(false)
+                        || p.zone.contains(x, y);
+                    if same && p.button == button {
                         self.on_click(p.act, button, sid, p.zone);
                     }
                 }

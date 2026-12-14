@@ -198,6 +198,13 @@ fn grow_room(st: &State) -> (i32, i32) {
 
 /// размер поверхности (длина вдоль края, толщина поперёк)
 
+/// области ввода дока: сама панель и, пока превью открыто, карточки окон
+fn input_regions(st: &State, w: i32, h: i32, p: R) -> Vec<R> {
+    let mut v = vec![p];
+    v.extend(prev_layout(st, w, h).into_iter().map(|(_, r)| r));
+    v
+}
+
 /// раскладка карточек превью над панелью: ряд по центру над значком приложения
 fn prev_layout(st: &State, w: i32, h: i32) -> Vec<(u64, R)> {
     let Some(p) = &st.dock_prev else { return vec![] };
@@ -231,12 +238,13 @@ pub fn size(st: &State) -> (i32, i32) {
     let (along, across) = grow_room(st);
     let len = base_len(st, &list) + along;
     let thick = self::thick(st) + SPARE + across;
-    let prev = if st.dock_prev.is_some() { PREV_H + 8 } else { 0 };
     if vertical(st) {
         (thick + 140, len)
     } else {
+        // высота постоянная: место под превью окон зарезервировано всегда, иначе
+        // открытие/закрытие превью меняло размер поверхности и курсор мерцал (enter/leave)
         // ширина — и под подпись (до 278 px), даже когда значков мало и увеличение выключено
-        (len.max(300), thick + prev)
+        (len.max(300), thick + PREV_H + 8)
     }
 }
 
@@ -1118,7 +1126,7 @@ impl App {
                             s.applied = s.margin;
                             s.anchor_side = key;
                         }
-                        s.input = Some(vec![p]);
+                        s.input = Some(input_regions(&self.st, w, h, p));
                         s.dirty = true;
                     }
                 }
@@ -1136,7 +1144,7 @@ impl App {
                         KeyboardInteractivity::None,
                     );
                     if let Some(s) = self.surfs.get_mut(&id) {
-                        s.input = Some(vec![p]);
+                        s.input = Some(input_regions(&self.st, w, h, p));
                         s.anchor_side = format!("{}:{:?}:{excl}", self.st.set.dock_side, margin);
                     }
                     // указатель мог остаться на уничтоженной поверхности — перевесить на док
@@ -1347,13 +1355,11 @@ impl App {
             return;
         }
         if self.st.dock_prev.as_ref().is_some_and(|p| p.app == it.id) {
+            // сравниваем только набор окон: переупорядочивание по времени фокуса не повод
+            // пересобирать карточки (это дёргало sync_dock каждый тик и задерживало превью)
             let mut cur: Vec<u64> = it.wins.iter().map(|w| w.id).collect();
-            cur.sort_by(|a, b| {
-                let ta = it.wins.iter().find(|w| w.id == *a).map(|w| w.ts).unwrap_or(0.0);
-                let tb = it.wins.iter().find(|w| w.id == *b).map(|w| w.ts).unwrap_or(0.0);
-                tb.partial_cmp(&ta).unwrap_or(std::cmp::Ordering::Equal)
-            });
-            let have: Vec<u64> = self
+            cur.sort_unstable();
+            let mut have: Vec<u64> = self
                 .st
                 .dock_prev
                 .as_ref()
@@ -1362,6 +1368,7 @@ impl App {
                 .iter()
                 .map(|c| c.win)
                 .collect();
+            have.sort_unstable();
             if cur != have {
                 let ax = self.st.dock_prev.as_ref().unwrap().ax;
                 self.dock_prev_open(&it, ax);
@@ -1459,7 +1466,11 @@ impl App {
                 ws.sort_by(|a, b| b.ts.partial_cmp(&a.ts).unwrap_or(std::cmp::Ordering::Equal));
                 if let Some(f) = ws.iter().position(|w| w.focused) {
                     if ws.len() == 1 {
-                        self.st.wm.focus(ws[0].id);
+                        if self.st.wm.is_min(&ws[0]) {
+                            self.st.wm.restore(ws[0].id);
+                        } else {
+                            self.st.wm.focus(ws[0].id);
+                        }
                     } else {
                         // по кругу: следующее по id после фокусного
                         let mut by_id = it.wins.clone();

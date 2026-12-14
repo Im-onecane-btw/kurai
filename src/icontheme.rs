@@ -224,6 +224,55 @@ pub fn generate_cli(args: &[&str]) -> i32 {
     }
 }
 
+/// палитра шелла для GTK-программ: именованные цвета в gtk.css (GTK3 и GTK4/libadwaita)
+pub fn gtk_colors(t: &kurai_px::theme::Theme) {
+    let h = |c: kurai_px::gfx::C| c.hex_str();
+    let css = format!(
+        "/* kurai: палитра шелла; перезаписывается, свои цвета не пиши здесь */\n\
+         @define-color accent_color {red};\n\
+         @define-color accent_bg_color {red};\n\
+         @define-color accent_fg_color {on};\n\
+         @define-color window_bg_color {bg};\n\
+         @define-color window_fg_color {text};\n\
+         @define-color view_bg_color {surface};\n\
+         @define-color view_fg_color {text};\n\
+         @define-color headerbar_bg_color {panel};\n\
+         @define-color headerbar_fg_color {text};\n\
+         @define-color sidebar_bg_color {panel};\n\
+         @define-color card_bg_color {surface_hi};\n\
+         @define-color popover_bg_color {panel};\n\
+         @define-color theme_bg_color {bg};\n\
+         @define-color theme_fg_color {text};\n\
+         @define-color theme_base_color {surface};\n\
+         @define-color theme_text_color {text};\n\
+         @define-color theme_selected_bg_color {red};\n\
+         @define-color theme_selected_fg_color {on};\n\
+         @define-color borders {border};\n\
+         @define-color warning_color {warn};\n\
+         @define-color error_color {err};\n\
+         @define-color success_color {ok};\n",
+        red = h(t.red),
+        on = h(t.on_accent),
+        bg = h(t.bg),
+        text = h(t.text),
+        surface = h(t.surface),
+        surface_hi = h(t.surface_hi),
+        panel = h(t.panel),
+        border = h(t.border),
+        warn = h(t.warn),
+        err = h(t.blood),
+        ok = h(t.ok),
+    );
+    let cfg = kurai_px::paths::config_dir();
+    for v in ["gtk-3.0", "gtk-4.0"] {
+        let dir = cfg.join(v);
+        let _ = std::fs::create_dir_all(&dir);
+        // gtk.css целиком наш: старая палитра Ryoku определяла цвета ПОСЛЕ импорта
+        // и перекрывала актуальные, поэтому импорт больше не нужен
+        let _ = std::fs::write(dir.join("gtk.css"), &css);
+    }
+}
+
 /// сделать тему значков системной: GTK 3/4 (settings.ini), gsettings (GNOME-программы и
 /// перечитывание у запущенных), KDE и qt5ct/qt6ct — где уже настроены
 pub fn set_system_theme(theme: &str) {

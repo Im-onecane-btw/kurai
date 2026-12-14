@@ -57,6 +57,7 @@ impl App {
             self.st.icons_built = None;
             return;
         }
+        icontheme::gtk_colors(&self.st.t);
         kurai_px::trim_heap();
         self.icons_sync();
     }
