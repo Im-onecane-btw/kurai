@@ -203,7 +203,9 @@ impl App {
         self.close_modal();
         if kind == "emoji" {
             self.st.emoji_query.clear();
-            self.st.field_focus = None;
+            // поиск сразу с клавиатуры: popup_layer ниже увидит фокус и даст
+            // поверхности KeyboardInteractivity::OnDemand при создании
+            self.st.field_focus = Some("emoji_search");
             self.st.emoji_search_armed = false;
         }
         self.st.popup = Some(Popup {

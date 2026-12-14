@@ -162,13 +162,9 @@ fn matches_query(emoji: &str, cat: &str, query: &str) -> bool {
 fn with_tone(emoji: &str, tone: u8) -> String {
     // Remove variation selector-16 (\u{fe0f}) if present - it's a Unicode compatibility marker
     let base = emoji.strip_suffix('\u{fe0f}').unwrap_or(emoji);
-    // If tone is 0, just return the emoji as-is
-    if tone == 0 {
+    if tone == 0 || !GESTURE.contains(&base) {
         return emoji.to_string();
     }
-    // Append the tone mark to the base emoji
-    // Tones apply to emoji that support them (most smileys, thumbs, etc.)
-    // The tone mark is a combining character: U+1F3FB..U+1F3FF
     format!("{base}{}", TONES[(tone.min(5) - 1) as usize])
 }
 
@@ -382,6 +378,19 @@ fn draw_tones(ui: &mut Ui, st: &State, x: i32, y: i32) {
     }
 }
 
+/// первый видимый эмодзи: результат поиска, иначе недавние/текущая категория
+fn first_visible(st: &State) -> Option<String> {
+    if !st.emoji_query.text.trim().is_empty() {
+        return search_results(st, &st.emoji_query.text).into_iter().next();
+    }
+    if st.emoji_cat == "recent" {
+        return st.emoji_recents.first().cloned();
+    }
+    list(&st.emoji_cat)
+        .first()
+        .map(|e| with_tone(e, st.set.emoji_tone))
+}
+
 impl App {
     pub fn emoji_key(&mut self, e: &KeyEvent) -> bool {
         if !self.st.popup_is("emoji") || self.st.field_focus != Some("emoji_search") {
@@ -389,7 +398,14 @@ impl App {
         }
         match e.keysym {
             Keysym::Escape => focus_search(self, false),
-            Keysym::Return | Keysym::KP_Enter => {}
+            Keysym::Return | Keysym::KP_Enter => {
+                if let Some(emoji) = first_visible(&self.st) {
+                    // как клик: закрыть пикер (фокус назад программе), потом вставить
+                    self.close_popup_now();
+                    crate::emoji::pick(&mut self.st, &emoji);
+                    return true;
+                }
+            }
             _ => {
                 let mods = self.mods;
                 App::edit_field(&mut self.st.emoji_query, e, &mods);

@@ -5,3 +5,4 @@ category = "compositor"
 [templates.hyprland]
 input_path = "hypr-colors.lua"
 output_path = "$XDG_CACHE_HOME/ryoku/hypr-colors.lua"
+post_hook = "bash '{{ config_dir }}/apply.sh'"
