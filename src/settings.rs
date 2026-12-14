@@ -11,8 +11,7 @@ pub use crate::bartab::BarEd;
 use crate::font::PX;
 use crate::gfx::{BoxStyle, R};
 use crate::settabs::{
-    tab_about, tab_anim, tab_color, tab_look, tab_media, tab_notif, tab_osd, tab_ovm,
-    tab_place, tab_svc, tab_system, tab_widgets,
+    tab_about, tab_anim, tab_color, tab_look, tab_media, tab_notif, tab_osd, tab_ovm, tab_svc, tab_system, tab_widgets,
 };
 use crate::ui::{Act, Cur, Ui};
 use smithay_client_toolkit::seat::keyboard::{KeyEvent, Keysym};
@@ -119,23 +118,60 @@ pub fn tab_on(id: &str) -> bool {
         && (id != "snap" || crate::features::SNAP)
 }
 
-/// подходит ли вкладка под поиск: Some(что нашлось — слово с вкладки или "" по имени)
+/// подходит ли вкладка под поиск: Some(что нашлось — слово с вкладки или "" по имени).
+/// Запрос — несколько слов: каждое должно встретиться в имени или ключевых словах вкладки
+/// (индекс настроек в духе DarkShadow: «бар часы» находит вкладку бара).
 pub fn search_hit(t: &Tab, q: &str) -> Option<&'static str> {
-    if q.is_empty() {
-        return Some("");
-    }
-    if t.name.to_lowercase().contains(q) || crate::i18n::tr(t.name).to_lowercase().contains(q) {
-        return Some("");
-    }
-    t.keys
-        .split(", ")
-        .find(|k| k.to_lowercase().contains(q) || crate::i18n::tr(k).to_lowercase().contains(q))
+    search_score(t, q).map(|(_, snippet)| snippet)
 }
 
-/// вкладки, что видны в сайдбаре сейчас (с учётом поиска)
+/// (ранг, сниппет): 0 — все слова в имени, 1 — часть в имени, 2 — всё в ключевых словах
+pub fn search_score(t: &Tab, q: &str) -> Option<(u8, &'static str)> {
+    let terms: Vec<&str> = q.split_whitespace().collect();
+    if terms.is_empty() {
+        return Some((2, ""));
+    }
+    let name = t.name.to_lowercase();
+    let name_tr = crate::i18n::tr(t.name).to_lowercase();
+    let in_name = |term: &str| name.contains(term) || name_tr.contains(term);
+    let in_keys = |term: &str| {
+        t.keys
+            .split(", ")
+            .any(|k| k.to_lowercase().contains(term) || crate::i18n::tr(k).to_lowercase().contains(term))
+    };
+    if !terms.iter().all(|term| in_name(term) || in_keys(term)) {
+        return None;
+    }
+    if terms.iter().all(|term| in_name(term)) {
+        return Some((0, ""));
+    }
+    // сниппет — первая ключевая фраза, куда попал хоть один термин не из имени
+    let snippet = t
+        .keys
+        .split(", ")
+        .find(|k| {
+            let kl = k.to_lowercase();
+            let kt = crate::i18n::tr(k).to_lowercase();
+            terms.iter().any(|term| !in_name(term) && (kl.contains(term) || kt.contains(term)))
+        })
+        .unwrap_or("");
+    let rank = if terms.iter().any(|term| in_name(term)) { 1 } else { 2 };
+    Some((rank, snippet))
+}
+
+/// вкладки, что видны в сайдбаре сейчас (с учётом поиска), от лучших совпадений к худшим
 pub fn visible(st: &State) -> Vec<&'static Tab> {
-    let q = st.set_search.text.trim().to_lowercase();
-    tabs().filter(|t| search_hit(t, &q).is_some()).collect()
+    ranked(&st.set_search.text.trim().to_lowercase())
+}
+
+fn ranked(q: &str) -> Vec<&'static Tab> {
+    let mut hits: Vec<(u8, usize, &'static Tab)> = tabs()
+        .filter_map(|t| search_score(t, q).map(|(rank, _)| (rank, 0usize, t)))
+        .enumerate()
+        .map(|(i, (rank, _, t))| (rank, i, t))
+        .collect();
+    hits.sort_by_key(|(rank, i, _)| (*rank, *i));
+    hits.into_iter().map(|(_, _, t)| t).collect()
 }
 
 #[cfg(test)]
@@ -239,11 +275,13 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
     let mut y = list.y + 2 - st.stab_scroll;
     let mut any = false;
     for (gname, tabs) in GROUPS {
-        let hits: Vec<(&Tab, &str)> = tabs
+        let mut hits: Vec<(u8, &Tab, &str)> = tabs
             .iter()
             .filter(|t| tab_on(t.id))
-            .filter_map(|t| search_hit(t, &q).map(|k| (t, k)))
+            .filter_map(|t| search_score(t, &q).map(|(rank, k)| (rank, t, k)))
             .collect();
+        hits.sort_by_key(|(rank, _, _)| *rank);
+        let hits: Vec<(&Tab, &str)> = hits.into_iter().map(|(_, t, k)| (t, k)).collect();
         if hits.is_empty() {
             continue;
         }
@@ -555,9 +593,22 @@ impl App {
                     }
                     self.st.field_focus = None;
                 }
-                Keysym::Down | Keysym::Up | Keysym::Tab | Keysym::ISO_Left_Tab
-                    if f == "set_search" =>
-                {
+                // стрелки в поиске: ход по найденным вкладкам (лучшие совпадения первыми),
+                // фокус остаётся в поле; Tab — как раньше, дальше по полям вкладки
+                Keysym::Down | Keysym::Up if f == "set_search" => {
+                    let vis = visible(&self.st);
+                    if !vis.is_empty() {
+                        let cur = vis.iter().position(|t| t.id == self.st.stab).unwrap_or(0);
+                        let next = if e.keysym == Keysym::Down {
+                            (cur + 1) % vis.len()
+                        } else {
+                            (cur + vis.len() - 1) % vis.len()
+                        };
+                        self.st.stab = vis[next].id;
+                        self.tab_probe();
+                    }
+                }
+                Keysym::Tab | Keysym::ISO_Left_Tab if f == "set_search" => {
                     self.st.field_focus = None;
                     return self.settings_key(e);
                 }

@@ -5,7 +5,7 @@
 use crate::app::{App, State};
 use crate::config::ALL_MODULES;
 use crate::font::PX;
-use crate::gfx::{BoxStyle, R};
+use crate::gfx::{BoxStyle, R, RoundBox};
 use crate::settings::*;
 use crate::ui::{Act, Cur, Tone, Ui};
 
@@ -629,28 +629,71 @@ fn gear_dialog(ui: &mut Ui, st: &State, b: R, m: &str) {
 fn bar_layout(ui: &mut Ui, st: &State, b: R, y: i32) -> i32 {
     let t = ui.t;
     let s = &st.set;
-    let mut y = title(ui, b.x, y, b.w, "быстрые раскладки");
+    let mut y = title(ui, b.x, y, b.w, "стили бара");
     let cw = (b.w - 24) / 3;
-    for (i, id) in ["compact", "pill", "monitor"].into_iter().enumerate() {
-        let name = match id {
-            "compact" => crate::tf!("минимум", "minimal"),
-            "pill" => crate::tf!("капсула", "pill"),
-            _ => crate::tf!("датчики", "stats"),
-        };
-        ui.button(
-            R::new(b.x + i as i32 * (cw + 12), y, cw, 28),
-            &name,
-            &crate::tf!(
-                "применить раскладку, затем настроить модули вручную",
-                "apply layout, then customize modules manually"
+    // сетка с живыми мини-превью: форма рисуется клетками, как будет выглядеть бар
+    for (i, (id, name, _hint)) in crate::bar::PRESETS.iter().enumerate() {
+        let col = (i % 3) as i32;
+        let row = (i / 3) as i32;
+        let r = R::new(b.x + col * (cw + 12), y + row * 52, cw, 46);
+        let hov = ui.hover(r);
+        ui.cv.pxbox(
+            r,
+            &BoxStyle::new(
+                if hov { t.selection.alpha(0.5) } else { t.panel },
+                if hov { t.red } else { t.border },
             ),
-            Tone::Ghost,
-            false,
-            true,
-            Act::BarPreset(id),
         );
+        let (cx, cy) = (r.x + r.w / 2, r.y + 13);
+        let surf = t.surface_hi;
+        let line = t.border;
+        match *id {
+            "flat" => {
+                ui.cv.fill(R::new(r.x + 4, cy - 5, r.w - 8, 10), surf);
+                ui.cv.fill(R::new(r.x + 4, cy - 5, r.w - 8, 2), t.red);
+            }
+            "floating" => {
+                ui.cv.round_box(R::new(cx - r.w / 4, cy - 6, r.w / 2, 12), &RoundBox { cell: 2, rad: 5, corners: [true; 4], fill: surf, outline: line, shadow: 0 });
+            }
+            "islands" => {
+                for (fr, fw) in [(0.06f32, 0.2f32), (0.4, 0.2), (0.74, 0.2)] {
+                    ui.cv.round_box(R::new(r.x + (r.w as f32 * fr) as i32, cy - 6, (r.w as f32 * fw) as i32, 12), &RoundBox { cell: 2, rad: 5, corners: [true; 4], fill: surf, outline: line, shadow: 0 });
+                }
+            }
+            "one-island" => {
+                ui.cv.round_box(R::new(cx - 20, cy - 7, 40, 14), &RoundBox { cell: 2, rad: 6, corners: [true; 4], fill: surf, outline: t.red, shadow: 0 });
+                ui.cv.fill(R::new(cx - 2, cy - 2, 4, 4), t.red);
+            }
+            "pills" => {
+                ui.cv.round_box(R::new(cx - r.w / 4, cy - 7, r.w / 2, 14), &RoundBox { cell: 2, rad: 7, corners: [true; 4], fill: surf, outline: line, shadow: 0 });
+            }
+            "notch" => {
+                ui.cv.fill(R::new(cx - 22, r.y + 2, 44, 12), surf);
+                ui.cv.fill(R::new(cx - 22, r.y + 2, 44, 2), t.red);
+                ui.cv.fill(R::new(cx - 26, r.y + 2, 4, 6), surf);
+                ui.cv.fill(R::new(cx + 22, r.y + 2, 4, 6), surf);
+            }
+            "frame" => {
+                ui.cv.pxbox(R::new(r.x + 6, cy - 7, r.w - 12, 14), &BoxStyle::new(surf, line));
+            }
+            "segmented" => {
+                let sr = R::new(cx - r.w / 3, cy - 6, r.w / 3 * 2, 12);
+                ui.cv.pxbox(sr, &BoxStyle::new(surf, line));
+                ui.cv.fill(R::new(sr.x + sr.w / 3, sr.y + 2, 2, sr.h - 4), line);
+                ui.cv.fill(R::new(sr.x + sr.w * 2 / 3, sr.y + 2, 2, sr.h - 4), line);
+            }
+            _ => {
+                // monitor: рамка + столбики датчиков
+                ui.cv.pxbox(R::new(r.x + 5, cy - 7, r.w - 10, 14), &BoxStyle::new(surf, line));
+                for (j, hh) in [6i32, 10, 4, 8].iter().enumerate() {
+                    ui.cv.fill(R::new(r.x + 10 + j as i32 * 8, cy + 5 - *hh, 4, *hh), t.red);
+                }
+            }
+        }
+        ui.text_center(PX, R::new(r.x, r.y + 28, r.w, 16), crate::i18n::tr(name), if hov { t.text_hi } else { t.text_dim });
+        ui.zone(r, Act::BarPreset(id), Cur::Pointer);
     }
-    y += 34;
+    y += 3 * 52 + 4;
     ui.text_in(
         PX,
         R::new(b.x, y, b.w, 18),

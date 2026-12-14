@@ -81,6 +81,14 @@ pub fn tab(ui: &mut Ui, st: &State, b: R) {
         Act::SBool("game_dnd"),
     );
     y += 52;
+    ui.toggle(
+        R::new(b.x, y, b.w, 40),
+        "оверлей поверх игры",
+        "SUPER+G или kurai msg gamebar: процессор, память, видеокарта, пинг, запись экрана, микрофон",
+        s.game_bar,
+        Act::SBool("game_bar"),
+    );
+    y += 52;
     y = title(ui, b.x, y, b.w, "что считать игрой");
     let focused = st.field_focus == Some("game_apps");
     ui.field(

@@ -133,6 +133,7 @@ impl App {
                     "ovm_paused" => s.ovm_paused = !s.ovm_paused,
                     "ovm_desk" => s.ovm_desk = !s.ovm_desk,
                     "game_dnd" => s.game_dnd = !s.game_dnd,
+                    "game_bar" => s.game_bar = !s.game_bar,
                     "desk" => s.desk = !s.desk,
                     "desk_thumbs" => s.desk_thumbs = !s.desk_thumbs,
                     "desk_single" => s.desk_single = !s.desk_single,

@@ -218,6 +218,11 @@ fn help_msg(y: &Sty) {
             "emoji picker: click inserts (wtype) or copies",
         ),
         (
+            "gamebar",
+            "оверлей поверх игры: процессор, память, видеокарта, пинг, запись, микрофон",
+            "game overlay: cpu, ram, gpu, ping, recording, microphone",
+        ),
+        (
             "launcher [center]",
             "лаунчер: приложения, 2+2, курсы, перевод; center — окно в центр",
             "launcher: apps, 2+2, currency, translation; center moves it back",
@@ -283,7 +288,7 @@ pub fn msg_ok(cmd: &str) -> bool {
     match head {
         "hide" => crate::features::PRIVACY && one(&mut w),
         "power" | "lock" | "bar" | "edit" | "reload" | "quit" | "ping" | "restart" | "night"
-        | "walls" | "calculator" | "emoji" => one(&mut w),
+        | "walls" | "calculator" | "emoji" | "gamebar" => one(&mut w),
         // лаунчер; проверка без клавиатуры: launcher query ТЕКСТ, launcher key down|up|enter|shift-enter|esc
         "launcher" => match w.next() {
             None => true,

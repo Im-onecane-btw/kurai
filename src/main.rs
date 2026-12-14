@@ -38,6 +38,7 @@ mod features;
 mod fileops;
 mod fonttab;
 mod fxset;
+mod gamebar;
 mod games;
 mod halo;
 mod hide;

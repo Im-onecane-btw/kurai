@@ -126,7 +126,6 @@ impl App {
                 self.st.emoji_query.clear();
                 self.st.emoji_sel = 0;
                 crate::emoji::focus_search(self, false);
-                return;
             }
             Act::EmojiMode => {
                 self.st.set.emoji_action = if self.st.set.emoji_action == "copy" {
@@ -136,18 +135,20 @@ impl App {
                 }
                 .into();
                 self.settings_changed();
-                return;
             }
             Act::EmojiTone(tone) => {
                 self.st.set.emoji_tone = tone.min(5);
                 self.settings_changed();
-                return;
             }
             Act::EmojiPick(emoji) => {
                 if self.st.field_focus == Some("emoji_search") {
                     self.close_popup_now();
                 }
                 crate::emoji::pick(&mut self.st, emoji.as_str());
+            }
+            Act::GameRec => {
+                crate::gamebar::toggle_recording();
+                self.dirty(&SKind::Popup);
                 return;
             }
             Act::Block => {

@@ -287,7 +287,10 @@ impl App {
     /// полноэкранных окон, и клавиатура сразу его — цифры без щелчка. Всплывашки поднятого бара
     /// (peek.rs) — тоже поверх, но клавиатуру не забирают
     fn popup_layer(&self, kind: &str) -> (Layer, KeyboardInteractivity) {
-        if kind == "calc" {
+        if kind == "gamebar" {
+            // поверх игры; клавиатуру не трогаем — клавиши остаются игре
+            (Layer::Overlay, KeyboardInteractivity::None)
+        } else if kind == "calc" {
             (Layer::Overlay, KeyboardInteractivity::Exclusive)
         } else if kind == "emoji" && self.st.field_focus != Some("emoji_search") {
             // Keep focus in the app being typed into; emoji selection pastes via wtype.

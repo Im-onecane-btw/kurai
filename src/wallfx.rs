@@ -15,6 +15,7 @@ pub const TABS: &[(&str, &str, &str)] = &[
     ("fxtab_sakura", "sakura", "сакура"),
     ("fxtab_fog", "fog", "туман"),
     ("fxtab_light", "light", "свет"),
+    ("fxtab_sky", "sky", "небо"),
 ];
 
 pub fn tab(ui: &mut Ui, st: &State, b: R) {
@@ -40,6 +41,9 @@ pub fn tab(ui: &mut Ui, st: &State, b: R) {
         "general" => general(ui, st, b),
         "fog" => {
             crate::atmo::tab(ui, st, b, "fog");
+        }
+        "sky" => {
+            crate::atmo::tab(ui, st, b, "sky");
         }
         "light" => {
             crate::atmo::tab(ui, st, b, "light");
@@ -118,7 +122,7 @@ fn mode(ui: &mut Ui, st: &State, b: R) -> i32 {
     ui.text_in(
         crate::font::PX,
         R::new(b.x, y, b.w, 18),
-        &crate::i18n::tr("у каждой погоды свои настройки — на её подвкладке"),
+        crate::i18n::tr("у каждой погоды свои настройки — на её подвкладке"),
         ui.t.text_faint,
     );
     y + 18

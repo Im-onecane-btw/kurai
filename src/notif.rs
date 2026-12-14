@@ -105,6 +105,29 @@ impl Notifs {
     }
 }
 
+/// действия карточки: эмодзи-реакции (✅, 💀…) не показываем — только текстовые кнопки
+/// (ответить, отметить прочитанным и т.п.): у реакции нет букв и цифр вовсе
+fn card_actions(n: &Note) -> Vec<&(String, String)> {
+    n.actions
+        .iter()
+        .filter(|a| a.0 != "default" && a.1.chars().any(|c| c.is_alphanumeric()))
+        .collect()
+}
+
+/// сколько рядов кнопок действий влезет в ширину w (та же укладка, что в draw_card)
+fn action_rows(ui_f: &mut font::Fonts, acts: &[&(String, String)], w: i32) -> i32 {
+    let (mut rows, mut ax) = (1i32, 0i32);
+    for (_, label) in acts {
+        let bw = (ui_f.width(PX, label) + 20).min(w);
+        if ax > 0 && ax + bw > w {
+            rows += 1;
+            ax = 0;
+        }
+        ax += bw + 6;
+    }
+    rows
+}
+
 /// высота карточки
 fn card_h(ui_f: &mut font::Fonts, n: &Note) -> i32 {
     let (iw, ih) = n.image.as_deref().map(img_size).unwrap_or((0, 0));
@@ -115,8 +138,10 @@ fn card_h(ui_f: &mut font::Fonts, n: &Note) -> i32 {
         body += 3 + ui_f.wrap_height(PX, &n.body, tw, 4);
     }
     h += body.max(ih);
-    if n.actions.iter().any(|a| a.0 != "default") {
-        h += 6 + 22;
+    let acts = card_actions(n);
+    if !acts.is_empty() {
+        let rows = action_rows(ui_f, &acts, W - 24);
+        h += 6 + rows * 22 + (rows - 1) * 6;
     }
     h + 22
 }
@@ -303,12 +328,17 @@ pub fn draw_card(ui: &mut Ui, n: &Note, r: R, close: bool) {
         y += ui.wrap(PX, R::new(tx, y, tw, 80), &n.body, t.text, 4);
     }
     y = y.max(r.y + 24 + ih);
-    let acts: Vec<&(String, String)> = n.actions.iter().filter(|a| a.0 != "default").collect();
+    let acts = card_actions(n);
     if !acts.is_empty() {
         y += 6;
         let mut ax = r.x;
         for (k, label) in acts {
-            let bw = ui.w(PX, label) + 20;
+            // ряд не выходит за карточку: длинная подпись — на следующую строку, широкая — обрезается
+            let bw = (ui.w(PX, label) + 20).min(r.w);
+            if ax > r.x && ax + bw > r.right() {
+                ax = r.x;
+                y += 28;
+            }
             ui.button(
                 R::new(ax, y, bw, 22),
                 label,

@@ -9,8 +9,8 @@ use crate::font::PX;
 use crate::gfx::{BoxStyle, R};
 use crate::ui::{Act, Cur, Tone, Ui};
 use crate::widgets::{
-    clock_fit, color, name_of, sizes_of, ANIMS, CLOCK_STYLES, COLORS, KINDS, OPACITIES, SOURCES,
-    STYLES,
+    clock_fit, color, name_of, sizes_of, ANIMS, CLOCK_STYLES, CLOCK_WEIGHTS, COLORS, KINDS,
+    OPACITIES, SOURCES, STYLES,
 };
 
 const PAD: i32 = 12;
@@ -46,6 +46,12 @@ fn rows(w: &Widget, menu: bool) -> Vec<Row> {
         "clock" | "wallclock" => {
             v.push(Row::Sec("стиль"));
             v.push(Row::Tiles);
+            v.push(Row::Chips("начертание", "clock_weight", CLOCK_WEIGHTS));
+            v.push(Row::Chips(
+                "формат",
+                "clock_fmt",
+                &[("24", "24 часа"), ("12", "12 часов")],
+            ));
         }
         "graph" => {
             v.push(Row::Sec("данные"));
@@ -115,7 +121,8 @@ fn row_h(r: &Row) -> i32 {
     match r {
         Row::Title => 30,
         Row::Sec(_) => 24,
-        Row::Tiles => 2 * 38,
+        // плитки идут по 3 в ряд: высота — по фактическому числу стилей
+        Row::Tiles => CLOCK_STYLES.len().div_ceil(3) as i32 * 38 - 6,
         Row::Chips(..) | Row::Colors | Row::Layer => 30,
         Row::Toggles(_) => 28,
         Row::Actions => 44,
@@ -215,6 +222,14 @@ pub fn body(ui: &mut Ui, w: &Widget, x0: i32, y0: i32, menu: bool) -> i32 {
                     "source" => &w.source,
                     "style" => &w.style,
                     "anim" => &w.anim,
+                    "clock_weight" => &w.clock_weight,
+                    "clock_fmt" => {
+                        if crate::widgets::fmt12(&w) {
+                            "12"
+                        } else {
+                            "24"
+                        }
+                    }
                     "opacity" => match w.opacity {
                         85 => "85",
                         70 => "70",

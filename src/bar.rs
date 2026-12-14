@@ -53,6 +53,24 @@ mod tests {
     use crate::config::Settings;
 
     #[test]
+    fn nine_presets_apply() {
+        assert!(super::PRESETS.len() >= 9);
+        let mut s = crate::config::Settings::default();
+        assert!(super::apply_preset(&mut s, "notch"));
+        assert!(s.bar_island && s.island_hang && s.island_edge == "top");
+        assert!(super::apply_preset(&mut s, "one-island"));
+        assert!(s.bar_island && !s.island_hang);
+        assert!(super::apply_preset(&mut s, "flat"));
+        assert!(!s.bar_island && !s.bar_float);
+        assert_eq!(s.bar_width_pc, 100);
+        assert_eq!(s.bar_margin, 0);
+        assert!(super::apply_preset(&mut s, "floating"));
+        assert!(s.bar_float && s.bar_width_pc < 100);
+        assert!(super::apply_preset(&mut s, "pill")); // старый id тоже жив
+        assert!(!super::apply_preset(&mut s, "nope"));
+    }
+
+    #[test]
     fn shapes() {
         let mut s = crate::config::Settings::default();
         s.bar_island = false;
@@ -107,19 +125,69 @@ pub fn strip(s: &Settings) -> bool {
     !crate::island::on(s) && !s.bar_float && s.num("bar_width_pc") >= 100
 }
 
+/// стили бара одним нажатием (как 9 стилей DarkShadow, в терминах kurai):
+/// форма, островок, модули; модульные настройки не трогаются
+pub const PRESETS: &[(&str, &str, &str)] = &[
+    ("flat", "плоский", "flat — полоса во всю ширину у края"),
+    ("floating", "плавающий", "floating — плашка с отступом"),
+    ("islands", "острова", "islands — три группы плашками"),
+    ("one-island", "один остров", "one island — островок по центру сверху"),
+    ("pills", "капсула", "pills — узкая капсула"),
+    ("notch", "вырез", "notch — островок, прибитый к верхнему краю"),
+    ("frame", "рамка", "frame — плашка во всю ширину с рамкой"),
+    ("segmented", "сегменты", "segmented — широкая плашка с центром"),
+    ("monitor", "датчики", "мониторный набор модулей"),
+];
+
 /// Ready-made layouts; module-specific settings remain untouched.
 pub fn apply_preset(s: &mut Settings, preset: &str) -> bool {
-    let (left, center, right, floating, width, margin, radius) = match preset {
-        "compact" => (
+    // (left, center, right, floating, width, margin, radius, island, island_hang)
+    let (left, center, right, floating, width, margin, radius, island, hang) = match preset {
+        "compact" | "flat" => (
             &["launcher", "workspaces"][..],
             &["tasks"][..],
             &["tray", "vol", "clock", "settings"][..],
             false,
             100,
+            0,
+            0,
+            false,
+            false,
+        ),
+        "floating" => (
+            &["launcher", "workspaces"][..],
+            &["tasks"][..],
+            &["tray", "vol", "clock", "settings"][..],
+            true,
+            84,
+            14,
+            8,
+            false,
+            false,
+        ),
+        "islands" => (
+            &["launcher", "workspaces"][..],
+            &["tasks"][..],
+            &["vol", "tray", "clock"][..],
+            true,
+            100,
+            12,
+            10,
+            false,
+            false,
+        ),
+        "one-island" => (
+            &["launcher", "workspaces"][..],
+            &["tasks"][..],
+            &["vol", "tray", "clock"][..],
+            false,
+            100,
             6,
             0,
+            true,
+            false,
         ),
-        "pill" => (
+        "pill" | "pills" => (
             &["launcher", "workspaces"][..],
             &["tasks"][..],
             &["vol", "tray", "clock"][..],
@@ -127,6 +195,41 @@ pub fn apply_preset(s: &mut Settings, preset: &str) -> bool {
             72,
             12,
             7,
+            false,
+            false,
+        ),
+        "notch" => (
+            &["launcher", "workspaces"][..],
+            &["tasks"][..],
+            &["vol", "tray", "clock"][..],
+            false,
+            100,
+            6,
+            0,
+            true,
+            true,
+        ),
+        "frame" => (
+            &["launcher", "workspaces"][..],
+            &["tasks"][..],
+            &["vol", "tray", "clock"][..],
+            false,
+            100,
+            8,
+            4,
+            false,
+            false,
+        ),
+        "segmented" => (
+            &["launcher", "workspaces"][..],
+            &["tasks"][..],
+            &["tray", "vol", "clock", "settings"][..],
+            true,
+            92,
+            10,
+            6,
+            false,
+            false,
         ),
         "monitor" => (
             &["launcher", "workspaces"][..],
@@ -136,6 +239,8 @@ pub fn apply_preset(s: &mut Settings, preset: &str) -> bool {
             100,
             8,
             4,
+            false,
+            false,
         ),
         _ => return false,
     };
@@ -151,6 +256,11 @@ pub fn apply_preset(s: &mut Settings, preset: &str) -> bool {
     s.bar_margin = margin;
     s.bar_radius = radius;
     s.bar_center_align = "center".into();
+    s.bar_island = island;
+    s.island_hang = hang;
+    if island {
+        s.island_edge = "top".into();
+    }
     true
 }
 

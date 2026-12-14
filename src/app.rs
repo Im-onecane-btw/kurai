@@ -901,9 +901,7 @@ pub fn run() {
         st,
         set_saved,
         set_seen: Settings::default(),
-        set_mtime: std::fs::metadata(config::settings_path())
-            .and_then(|m| m.modified())
-            .ok(),
+        set_mtime: config::settings_mtime(),
         last_sample: Instant::now(),
         last_min: 99,
         palette_written: String::new(),

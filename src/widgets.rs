@@ -5,7 +5,7 @@
 use crate::app::{App, SKind, State};
 use crate::clock::{local_now, RU_DAY_FULL, RU_MON, RU_MON_NOM};
 use crate::config::Widget;
-use crate::font::{self, PX};
+use crate::font::PX;
 use crate::gfx::{BoxStyle, RoundBox, C, R};
 use crate::menu::{MAct, MItem, MenuState};
 use crate::theme::{Theme, WHITE};
@@ -123,7 +123,27 @@ pub const CLOCK_STYLES: &[(&str, &str)] = &[
     ("matrix", "матрица"),
     ("day", "полоса дня"),
     ("wave", "волнистый"),
+    ("analog", "аналог"),
+    ("m3", "material"),
 ];
+
+/// 12-часовой формат включён для виджета?
+pub fn fmt12(w: &Widget) -> bool {
+    w.clock_fmt == "12"
+}
+
+fn hour_str(w: &Widget, hour: u32) -> String {
+    if fmt12(w) {
+        let h = hour % 12;
+        format!("{}", if h == 0 { 12 } else { h })
+    } else {
+        format!("{hour:02}")
+    }
+}
+
+fn ampm(w: &Widget, hour: u32) -> &'static str {
+    if hour < 12 { "AM" } else { "PM" }
+}
 pub const CLOCK_WEIGHTS: &[(&str, &str)] = &[
     ("pixel", "пиксельный"),
     ("thin", "тонкий"),
@@ -209,7 +229,16 @@ pub fn clock_size(w: &Widget, f: &mut crate::font::Fonts) -> (i32, i32) {
             let i = ink(f, clock_face([64, 96, 128][k], w), "00");
             (i.3.max(dw) + 2 * pad, 2 * i.1 + GAP + date_h + 2 * pad)
         }
-        "arc" => (ARC_D[k] + 2 * pad, ARC_D[k] + 2 * pad),
+        "arc" | "analog" => (ARC_D[k] + 2 * pad, ARC_D[k] + 2 * pad),
+        "m3" => {
+            let i = ink(f, clock_face([48, 64, 96][k], w), "00:00");
+            let suf = if fmt12(w) { ink(f, PX, " PM").3 + 6 } else { 0 };
+            let prog = GAP + 6;
+            (
+                i.3.max(dw) + suf + 28,
+                i.1 + prog + date_h + 28,
+            )
+        }
         "wave" => (WAVE_D[k] + 2 * pad, WAVE_D[k] + 2 * pad),
         "matrix" => {
             let c = MX_CELL[k];
@@ -225,7 +254,8 @@ pub fn clock_size(w: &Widget, f: &mut crate::font::Fonts) -> (i32, i32) {
         _ => {
             let i = ink(f, clock_face([48, 64, 96][k], w), "00:00");
             let sec = if w.seconds { GAP + 4 } else { 0 };
-            (i.3.max(dw) + 2 * pad, i.1 + sec + date_h + 2 * pad)
+            let suf = if fmt12(w) { ink(f, PX, " PM").3 + 6 } else { 0 };
+            (i.3.max(dw) + suf + 2 * pad, i.1 + sec + date_h + 2 * pad)
         }
     };
     (width, height + seconds_header)
@@ -261,13 +291,20 @@ pub fn clock_fit(ui: &mut Ui, w: &Widget, r: R, c: C) {
     let tm = local_now();
     let pad = if w.frame { 16 } else { 4 };
     let inner = R::new(r.x + pad, r.y + pad, r.w - 2 * pad, r.h - 2 * pad);
-    let (hh, mm) = (format!("{:02}", tm.hour), format!("{:02}", tm.min));
+    let style = clock_style(w);
+    // графические стили всегда двухзначные; текстовые уважают формат 12/24
+    let graphic = matches!(style, "stack" | "matrix" | "wave" | "arc");
+    let hh = if graphic {
+        format!("{:02}", tm.hour)
+    } else {
+        hour_str(w, tm.hour)
+    };
+    let mm = format!("{:02}", tm.min);
     let hm = format!("{}:{}", hh, mm);
     let blink = w.seconds && tm.sec % 2 == 1;
     let date = w.date.then(date_line);
     let date_h = if date.is_some() { GAP + 12 } else { 0 };
-    let style = clock_style(w);
-    let inner = if w.seconds && style != "digits" {
+    let inner = if w.seconds && style != "digits" && style != "analog" && style != "m3" {
         ui.text_right(
             clock_face(16, w),
             R::new(inner.x, inner.y, inner.w, 16),
@@ -428,6 +465,138 @@ pub fn clock_fit(ui: &mut Ui, w: &Widget, r: R, c: C) {
                 );
             }
         }
+        "analog" => {
+            // пиксельный циферблат: клетки по окружности, ступени-стрелки вместо линий
+            let d = inner.w.min(avail_h);
+            let (ccx, ccy) = (cx, inner.y + avail_h / 2);
+            let rad = d as f32 / 2.0 - 4.0;
+            let brush = (d / 48).clamp(2, 5);
+            let tau = std::f32::consts::TAU;
+            for i in 0..12 {
+                let a = i as f32 / 12.0 * tau;
+                let rr = rad * 0.86;
+                let (x, y) = (ccx as f32 + rr * a.sin(), ccy as f32 - rr * a.cos());
+                let quarter = i % 3 == 0;
+                let sz = if quarter { brush + 2 } else { brush };
+                ui.cv.fill(
+                    R::new(x as i32 - sz / 2, y as i32 - sz / 2, sz, sz),
+                    if i == 0 { c } else { t.border.fade(0.7) },
+                );
+            }
+            let hand = |frac: f32, len: f32, col: C, sz: i32, ui: &mut Ui| {
+                let a = frac * tau;
+                let steps = (len / (sz as f32 * 0.6)).max(1.0) as i32;
+                for s in 1..=steps {
+                    let k = s as f32 / steps as f32;
+                    let (x, y) = (
+                        ccx as f32 + len * k * a.sin(),
+                        ccy as f32 - len * k * a.cos(),
+                    );
+                    ui.cv.fill(R::new(x as i32 - sz / 2, y as i32 - sz / 2, sz, sz), col);
+                }
+            };
+            let hfrac = ((tm.hour % 12) as f32 + tm.min as f32 / 60.0) / 12.0;
+            let mfrac = (tm.min as f32 + tm.sec as f32 / 60.0) / 60.0;
+            hand(hfrac, rad * 0.5, t.text, brush + 1, ui);
+            hand(mfrac, rad * 0.78, t.text_hi, brush, ui);
+            if w.seconds {
+                hand(
+                    tm.sec as f32 / 60.0,
+                    rad * 0.9,
+                    c,
+                    (brush - 1).max(1),
+                    ui,
+                );
+            }
+            let hub = brush * 2;
+            ui.cv.fill(R::new(ccx - hub / 2, ccy - hub / 2, hub, hub), c);
+            // опорные цифры 12/3/6/9 мелким кеглем
+            let nr = rad * 0.62;
+            for (txt, dx, dy, col) in [
+                ("12", 0.0f32, -nr, c),
+                ("3", nr, 0.0, t.text_dim),
+                ("6", 0.0, nr, t.text_dim),
+                ("9", -nr, 0.0, t.text_dim),
+            ] {
+                ink_center(
+                    ui,
+                    PX,
+                    ccx + dx as i32,
+                    ccy + dy as i32 - 7,
+                    txt,
+                    col,
+                );
+            }
+            if let Some(d) = &date {
+                ink_center(ui, PX, cx, inner.y + avail_h - 14, d, t.text_dim);
+            }
+        }
+        "m3" => {
+            // Material 3 своим тоном: контейнер в тон акценту, индикатор секунд/минут,
+            // чип даты — всё в пиксельных углах kurai
+            let cont_r = R::new(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
+            ui.cv.round_box(
+                cont_r,
+                &RoundBox {
+                    cell: 2,
+                    rad: 6,
+                    corners: [true; 4],
+                    fill: c.lerp(t.bg, 0.82),
+                    outline: t.border.fade(0.35),
+                    shadow: if w.shadow { 4 } else { 0 },
+                },
+            );
+            let pad2 = 14;
+            let inn = R::new(cont_r.x + pad2, cont_r.y + pad2, cont_r.w - 2 * pad2, cont_r.h - 2 * pad2);
+            let suffix = if fmt12(w) {
+                format!(" {}", ampm(w, tm.hour))
+            } else {
+                String::new()
+            };
+            let suf_w = if suffix.is_empty() {
+                0
+            } else {
+                ink(ui.f, PX, &suffix).3 + 6
+            };
+            let prog_h = 6;
+            let date_h2 = if date.is_some() { GAP + 20 } else { 0 };
+            let time_avail_h = (inn.h - GAP - prog_h - date_h2).max(16);
+            let face = fit_face(ui.f, &hm, inn.w - suf_w, time_avail_h, w);
+            let ti = ink(ui.f, face, &hm);
+            let total_w = ti.3 + suf_w;
+            let top = inn.y + (time_avail_h - ti.1) / 2;
+            let mut x = inn.x + (inn.w - total_w) / 2 - ti.2;
+            x += ui.text(face, x, top - ti.0, &hh, t.text_hi);
+            x += ui.text(face, x, top - ti.0, ":", if blink { t.dim } else { c });
+            x += ui.text(face, x, top - ti.0, &mm, t.text_hi);
+            if !suffix.is_empty() {
+                let si = ink(ui.f, PX, &suffix);
+                ui.text(PX, x + 6, top + ti.1 - si.1 - si.0, &suffix, c);
+            }
+            let py = inn.y + time_avail_h + GAP;
+            let frac = if w.seconds {
+                tm.sec as f32 / 60.0
+            } else {
+                (tm.min as f32 + tm.sec as f32 / 60.0) / 60.0
+            };
+            ui.cv.fill(R::new(inn.x, py, inn.w, prog_h), t.border.fade(0.55));
+            let fw = (inn.w as f32 * frac) as i32;
+            if fw > 0 {
+                ui.cv.fill(R::new(inn.x, py, fw, prog_h), c);
+                let cap = 8;
+                ui.cv.fill(
+                    R::new(inn.x + fw - cap / 2, py + prog_h / 2 - cap / 2, cap, cap),
+                    c,
+                );
+            }
+            if let Some(d) = &date {
+                let dy = py + prog_h + GAP;
+                let chip_w = ink(ui.f, PX, d).3 + 20;
+                let chip = R::new(cx - chip_w / 2, dy, chip_w, 20);
+                ui.cv.pxbox(chip, &BoxStyle::new(t.surface_hi.alpha(0.85), t.border.fade(0.6)));
+                ink_center(ui, PX, cx, dy + 3, d, t.text_dim);
+            }
+        }
         "day" => {
             let face = fit_face(ui.f, &hm, inner.w, avail_h - GAP - 8 - 6 - 16, w);
             let th = ink(ui.f, face, &hm).1;
@@ -466,7 +635,12 @@ pub fn clock_fit(ui: &mut Ui, w: &Widget, r: R, c: C) {
             let ty = y - i.0;
             x += ui.text(face, x, ty, &hh, t.text);
             x += ui.text(face, x, ty, ":", if blink { t.dim } else { c });
-            ui.text(face, x, ty, &mm, t.text);
+            x += ui.text(face, x, ty, &mm, t.text);
+            if fmt12(w) {
+                let ap = ampm(w, tm.hour);
+                let si = ink(ui.f, PX, ap);
+                ui.text(PX, x + 6, ty + i.0 + i.1 - si.1 - si.0, ap, c);
+            }
             let mut bottom = y + i.1;
             if w.seconds {
                 let full = i.3;
@@ -529,6 +703,7 @@ pub fn set_opt(w: &mut Widget, key: &str, val: &str) {
         "source" => w.source = val.into(),
         "style" => w.style = val.into(),
         "clock_weight" => w.clock_weight = val.into(),
+        "clock_fmt" => w.clock_fmt = val.into(),
         "anim" => w.anim = val.into(),
         "size" => {
             w.size = val.into();
@@ -583,12 +758,20 @@ pub fn widget_menu(w: &Widget) -> Vec<MItem> {
         "clock" | "wallclock" => {
             items.push(MItem::head("вид"));
             let cur = clock_style(w);
-            let (a, b) = CLOCK_STYLES.split_at(3);
+            let (a, b) = CLOCK_STYLES.split_at(4);
             items.push(MItem::chips("", ch("style", a, cur)));
             items.push(MItem::chips("", ch("style", b, cur)));
             items.push(MItem::chips(
                 "начертание",
                 ch("clock_weight", CLOCK_WEIGHTS, &w.clock_weight),
+            ));
+            items.push(MItem::chips(
+                "формат",
+                ch(
+                    "clock_fmt",
+                    &[("24", "24 часа"), ("12", "12 часов")],
+                    if fmt12(w) { "12" } else { "24" },
+                ),
             ));
         }
         "graph" => {
@@ -969,7 +1152,10 @@ fn draw_widget(ui: &mut Ui, st: &State, w: &Widget, sw: i32, sh: i32) {
     let phase = st.sys_phase();
     match w.kind.as_str() {
         "clock" => {
-            panel(ui, w, r);
+            // material: контейнер рисует сам стиль (тон в цвет палитры), обычная подложка не нужна
+            if clock_style(w) != "m3" {
+                panel(ui, w, r);
+            }
             clock_fit(ui, w, r, c);
         }
         "graph" => {
@@ -2033,5 +2219,33 @@ mod tests {
                     .any(|(_, act, _)| matches!(act, MAct::Widget(_, "clock_weight", _)))
             }));
         }
+    }
+
+    #[test]
+    fn clock_m3_and_analog_styles_and_12h_format() {
+        for style in ["analog", "m3"] {
+            let mut w = Widget::new(1, "clock");
+            set_opt(&mut w, "style", style);
+            assert_eq!(clock_style_of(&w), style);
+            assert!(CLOCK_STYLES.iter().any(|(id, _)| *id == style));
+            assert!(widget_menu(&w).iter().any(|item| {
+                item.chips
+                    .iter()
+                    .any(|(_, act, _)| matches!(act, MAct::Widget(_, "style", _)))
+            }));
+        }
+        let mut w = Widget::new(1, "clock");
+        assert_eq!(hour_str(&w, 13), "13");
+        set_opt(&mut w, "clock_fmt", "12");
+        assert_eq!(w.clock_fmt, "12");
+        assert_eq!(hour_str(&w, 13), "1");
+        assert_eq!(hour_str(&w, 0), "12");
+        assert_eq!(ampm(&w, 13), "PM");
+        assert_eq!(ampm(&w, 9), "AM");
+        assert!(widget_menu(&w).iter().any(|item| {
+            item.chips
+                .iter()
+                .any(|(_, act, _)| matches!(act, MAct::Widget(_, "clock_fmt", _)))
+        }));
     }
 }

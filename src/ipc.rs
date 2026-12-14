@@ -108,6 +108,10 @@ impl crate::app::App {
     pub fn ipc(&mut self, cmd: &str) {
         match cmd.trim() {
             "night" => self.night_toggle(),
+            "dnd" => {
+                self.st.set.dnd = !self.st.set.dnd;
+                self.settings_changed();
+            }
             "power" => self.toggle_modal(Modal::Power),
             "launcher" => self.launcher_toggle(),
             // скриншот: snap [area|window|screen] [--delay N]; открыт — закрыть
@@ -122,6 +126,11 @@ impl crate::app::App {
                 let (ow, _) = self.output_size(&out);
                 let side = crate::bar::geo(&self.st.set, ow).1;
                 self.open_popup("emoji", &out, ow - side - 260);
+            }
+            "gamebar" => {
+                let out = self.focus_out();
+                let (ow, _) = self.output_size(&out);
+                self.open_popup("gamebar", &out, ow / 2);
             }
             // проверка без клавиатуры (nest.sh): запрос в открытый лаунчер, клавиша
             "launcher center" => self.launcher_center(),

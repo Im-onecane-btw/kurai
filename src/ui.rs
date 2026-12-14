@@ -28,6 +28,8 @@ pub enum Act {
     EmojiSearch,
     EmojiMode,
     EmojiTone(u8),
+    /// game bar: кнопка записи экрана
+    GameRec,
     // питание
     PowerDo(usize),
     /// лаунчер: строка списка и сам список (колесо)

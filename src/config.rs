@@ -13,6 +13,15 @@ pub fn settings_path() -> PathBuf {
     config_dir().join("kurai/settings.json")
 }
 
+fn file_mtime(p: &std::path::Path) -> Option<std::time::SystemTime> {
+    std::fs::metadata(p).and_then(|m| m.modified()).ok()
+}
+
+/// время последнего изменения файла настроек (для горячей перезагрузки)
+pub fn settings_mtime() -> Option<std::time::SystemTime> {
+    file_mtime(&settings_path())
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Widget {
@@ -21,6 +30,8 @@ pub struct Widget {
     pub kind: String,
     /// pixel | thin | regular | bold — начертание часов рабочего стола
     pub clock_weight: String,
+    /// "" | 24 — 24 часа; 12 — 12-часовой формат с AM/PM (текстовые стили часов)
+    pub clock_fmt: String,
     pub on: bool,
     pub x: i32,
     pub y: i32,
@@ -63,6 +74,7 @@ impl Default for Widget {
             id: 0,
             kind: "clock".into(),
             clock_weight: "pixel".into(),
+            clock_fmt: String::new(),
             on: true,
             x: -1,
             y: -1,
@@ -196,6 +208,7 @@ pub struct Settings {
     /// туман и свет (atmo.rs)
     pub fx_fog: crate::atmo::Fog,
     pub fx_light: crate::atmo::Light,
+    pub fx_sky: crate::atmo::Sky,
     /// нет в файле (старый) — 0, переходы будут; 1 — погоды по подвкладкам, 2 — часы-виджет
     #[serde(default)]
     pub fx_v: u32,
@@ -439,6 +452,8 @@ pub struct Settings {
     pub widget_contrast: bool,
 
     pub game_dnd: bool,
+    /// game bar включён в настройках (но IPC `kurai msg gamebar` работает везде)
+    pub game_bar: bool,
     /// ночной свет (wlsunset): температура, координаты «lat, lon» или часы вкл/выкл
     pub night: bool,
     pub night_temp: i32,
@@ -627,6 +642,7 @@ impl Default for Settings {
             fx_sakura: Default::default(),
             fx_fog: Default::default(),
             fx_light: Default::default(),
+            fx_sky: Default::default(),
             // новые настройки — без перехода; прочитанные без fxV (старый файл) — с ним
             fx_v: 2,
             wclock: true,
@@ -796,6 +812,7 @@ impl Default for Settings {
             ],
             widget_contrast: true,
             game_dnd: true,
+            game_bar: false,
             night: false,
             night_temp: 4000,
             night_geo: String::new(),
@@ -841,10 +858,14 @@ impl Default for Settings {
 }
 
 impl Settings {
+    /// текст настроек из файла (JSON — каноничный формат; TOML пробовали и убрали)
+    pub fn settings_text() -> Option<String> {
+        std::fs::read_to_string(settings_path()).ok()
+    }
+
     pub fn load() -> Settings {
-        let p = settings_path();
-        match std::fs::read_to_string(&p) {
-            Ok(t) => {
+        match Settings::settings_text() {
+            Some(t) => {
                 let mut s = Settings::lenient(&t);
                 s.migrate(&t);
                 s.migrate_seps();
@@ -853,7 +874,7 @@ impl Settings {
                 s.sanitize();
                 s
             }
-            Err(_) => Settings::default(),
+            None => Settings::default(),
         }
     }
 

@@ -41,6 +41,13 @@ pub const LIGHT_MODES: &[(&str, &str)] = &[
     ("time", "по времени суток"),
     ("weather", "по погоде и времени суток"),
 ];
+pub const SKY_MODES: &[(&str, &str)] = &[
+    ("off", "выкл"),
+    ("aurora", "сияние"),
+    ("starfall", "звездопад"),
+    ("orbit", "орбита"),
+    ("mesh", "пятна"),
+];
 
 // ── настройки ───────────────────────────────────────────────────────────────
 
@@ -114,6 +121,28 @@ impl Default for Light {
     }
 }
 
+/// живое небо над обоями (идеи DarkShadow: Aurora/Starfall/Orbit/Mesh), в палитре шелла
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Sky {
+    /// off | aurora | starfall | orbit | mesh
+    pub mode: String,
+    /// 0.05–1
+    pub density: f32,
+    /// ×0.2–3
+    pub speed: f32,
+}
+
+impl Default for Sky {
+    fn default() -> Self {
+        Sky {
+            mode: "off".into(),
+            density: 0.7,
+            speed: 1.0,
+        }
+    }
+}
+
 fn fix_mode(m: &mut String, list: &[(&str, &str)]) {
     if !list.iter().any(|x| x.0 == m) {
         *m = "off".into();
@@ -150,6 +179,10 @@ pub fn clamp(s: &mut Settings) {
     ] {
         *v = v.clamp(0.0, 1.0);
     }
+    let k = &mut s.fx_sky;
+    fix_mode(&mut k.mode, SKY_MODES);
+    k.density = k.density.clamp(0.05, 1.0);
+    k.speed = k.speed.clamp(0.2, 3.0);
 }
 
 /// ползунок: true — ключ наш
@@ -167,6 +200,8 @@ pub fn set_f32(s: &mut Settings, key: &str, v: f32) -> bool {
         "light.objDark" => s.fx_light.obj_dark = r(v, 100.0),
         "light.objBlue" => s.fx_light.obj_blue = r(v, 100.0),
         "light.objWarm" => s.fx_light.obj_warm = r(v, 100.0),
+        "sky.density" => s.fx_sky.density = r(v, 100.0),
+        "sky.speed" => s.fx_sky.speed = r(v, 10.0),
         _ => return false,
     }
     true
@@ -185,6 +220,8 @@ pub fn get_f32(s: &Settings, key: &str) -> Option<f32> {
         "light.objDark" => s.fx_light.obj_dark,
         "light.objBlue" => s.fx_light.obj_blue,
         "light.objWarm" => s.fx_light.obj_warm,
+        "sky.density" => s.fx_sky.density,
+        "sky.speed" => s.fx_sky.speed,
         _ => return None,
     })
 }
@@ -208,6 +245,7 @@ pub fn mode_opts(
     Some(match id {
         "fog" => (MODES, s.fx_fog.mode.clone()),
         "light" => (LIGHT_MODES, s.fx_light.mode.clone()),
+        "sky" => (SKY_MODES, s.fx_sky.mode.clone()),
         _ => return None,
     })
 }
@@ -217,6 +255,7 @@ pub fn set_mode(s: &mut Settings, key: &str, v: &str) -> bool {
     match key {
         "fog.mode" => s.fx_fog.mode = v.into(),
         "light.mode" => s.fx_light.mode = v.into(),
+        "sky.mode" => s.fx_sky.mode = v.into(),
         _ => return false,
     }
     true
@@ -269,15 +308,19 @@ fn light_on(_st: &State) -> bool {
     false
 }
 
+/// небо включено (туман и свет в Kurai по-прежнему выключены)
+pub fn sky_on(st: &State) -> bool {
+    st.set.fx_sky.mode != "off"
+}
+
 /// есть ли что рисовать на поверхности атмосферы
-pub fn on(_st: &State) -> bool {
-    // туман/иней и свет на обоях отключены в Kurai
-    false
+pub fn on(st: &State) -> bool {
+    sky_on(st)
 }
 
 /// плывёт ли что-то (нужны кадры)
 fn animated(st: &State) -> bool {
-    fog_k(st) > 0.0 && st.set.fx_fog.wisps
+    (fog_k(st) > 0.0 && st.set.fx_fog.wisps) || sky_on(st)
 }
 
 // ── солнце ──────────────────────────────────────────────────────────────────
@@ -457,7 +500,7 @@ fn light_tints(st: &State, elev: f32) -> (Tint, Tint) {
         // день и сумерки — по солнцу, ночь — свои оттенки
         let nw = night_w(elev);
         let sky = sky_tint(elev, l.night);
-        let (mut bg, mut ob) = (
+        let (bg, ob) = (
             sky.lerp(bg_own, nw),
             sky.scale(1.0 - l.obj).lerp(obj_own, nw),
         );
@@ -592,14 +635,98 @@ fn sample(st: &State, w: i32, h: i32) -> Out {
 fn scene_key(st: &State, elev: f32) -> String {
     let (f, l) = (&st.set.fx_fog, &st.set.fx_light);
     format!(
-        "{:?}|{:?}|{:.2}|{}|{:x}|{:.1}",
+        "{:?}|{:?}|{:?}|{:.2}|{}|{:x}|{:.1}",
         f,
         l,
+        st.set.fx_sky,
         fog_k(st),
         code(st).unwrap_or(-1),
         st.t.red.0,
         (elev * 4.0).round() / 4.0
     )
+}
+
+/// свечение неба в точке (sx, sy) исходных координат: (цвет 0..1, альфа)
+#[allow(clippy::too_many_arguments)]
+fn sky_glow(
+    mode: &str,
+    sx: f32,
+    sy: f32,
+    wf: f32,
+    hf: f32,
+    t: f32,
+    speed: f32,
+    density: f32,
+    acc: Rgb,
+    okc: Rgb,
+) -> (Rgb, f32) {
+    let mixc = |a: Rgb, b: Rgb, k: f32| [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+    match mode {
+        "aurora" => {
+            let yy = sy / hf.max(1.0);
+            let curtain = smooth(0.02, 0.16, yy) * (1.0 - smooth(0.30, 0.52, yy));
+            if curtain <= 0.0 {
+                return ([0.0; 3], 0.0);
+            }
+            let wave = (sx * 0.006 + t * 0.25 * speed + 1.7 * (sx * 0.0016 - t * 0.13 * speed).sin() + sy * 0.004).sin();
+            let rays = 0.5 + 0.5 * (sx * 0.02 + wave * 3.0 + t * 0.4 * speed).sin();
+            let a = density * 0.38 * curtain * (0.35 + 0.65 * rays);
+            (mixc(acc, okc, 0.5 + 0.5 * wave), a)
+        }
+        "starfall" => {
+            let mut glow = 0.0f32;
+            for i in 0..6i32 {
+                let seed = i as f32 * 37.7;
+                let period = 7.0 + (i % 3) as f32 * 3.0;
+                let ph = ((t * speed + seed) % period) / period;
+                if ph > 0.45 {
+                    continue;
+                }
+                let prog = ph / 0.45;
+                let hx = wf * (0.10 + (i as f32 * 0.37) % 0.75) + prog * wf * 0.45;
+                let hy = hf * (0.06 + ((i * 53) % 40) as f32 / 100.0) + prog * hf * 0.32;
+                let (dx, dy) = (0.87f32, 0.49f32);
+                let len = hf * 0.13;
+                let (tx, ty) = (hx - dx * len, hy - dy * len);
+                let vx = sx - tx;
+                let vy = sy - ty;
+                let seg = (dx * vx + dy * vy).clamp(0.0, len);
+                let dist = ((tx + dx * seg - sx).powi(2) + (ty + dy * seg - sy).powi(2)).sqrt();
+                let wdt = 2.5 + prog * 3.5;
+                glow = glow.max((1.0 - dist / wdt).clamp(0.0, 1.0) * (1.0 - prog * 0.55));
+            }
+            (mixc(acc, [1.0, 1.0, 1.0], 0.35), glow * density * 0.75)
+        }
+        "orbit" => {
+            let (ccx, ccy) = (wf * 0.5, hf * 0.42);
+            let rad = wf.min(hf) * 0.30;
+            let d = ((sx - ccx).powi(2) + (sy - ccy).powi(2)).sqrt();
+            let mut a = (1.0 - (d - rad).abs() / 2.5).clamp(0.0, 1.0) * density * 0.30;
+            for k in 0..3 {
+                let ang = t * speed * 0.6 + k as f32 * 2.094;
+                let (pxx, pyy) = (ccx + rad * ang.cos(), ccy + rad * ang.sin());
+                let dist = ((sx - pxx).powi(2) + (sy - pyy).powi(2)).sqrt();
+                a += (1.0 - dist / (wf.min(hf) * 0.03).max(6.0)).clamp(0.0, 1.0) * density * 0.7;
+            }
+            (acc, a)
+        }
+        "mesh" => {
+            let sigma = wf.min(hf) * 0.35;
+            let mut a = 0.0f32;
+            let mut col = acc;
+            for k in 0..3i32 {
+                let kf = k as f32;
+                let ccx = wf * (0.28 + k as f32 * 0.22 + 0.10 * (t * 0.11 * speed + kf * 2.1).sin());
+                let ccy = hf * (0.38 + 0.14 * (t * 0.09 * speed + kf * 1.7).cos());
+                let dd = ((sx - ccx).powi(2) + (sy - ccy).powi(2)) / (2.0 * sigma * sigma);
+                let g = (-dd).exp();
+                a += g * density * 0.16;
+                col = mixc(col, if k % 2 == 0 { acc } else { okc }, g * 0.5);
+            }
+            (col, a)
+        }
+        _ => ([0.0; 3], 0.0),
+    }
 }
 
 /// один кадр атмосферы в буфер bw×bh (ARGB, умноженный на альфу)
@@ -611,6 +738,11 @@ fn render(st: &State, o: &Out, h: i32, t: f32, px: &mut [u32]) {
     let pb = [bg.c[0] * bg.a, bg.c[1] * bg.a, bg.c[2] * bg.a];
     let po = [ob.c[0] * ob.a, ob.c[1] * ob.a, ob.c[2] * ob.a];
     let fk = fog_k(st) * f.density;
+    // живое небо: параметры вне цикла, свечение добавляется поверх тумана
+    let sky = &st.set.fx_sky;
+    let sky_acc = own_color(st, "accent", 0xdd4455);
+    let sky_ok = rgb(st.t.ok.0 & 0xffffff);
+    let sky_mode = if sky_on(st) { sky.mode.as_str() } else { "off" };
     // туман ночью темнеет вместе со светом (в «всегда» — по затемнению фона)
     let dark = if !light_on(st) {
         night_w(elev) * 0.5
@@ -662,6 +794,23 @@ fn render(st: &State, o: &Out, h: i32, t: f32, px: &mut [u32]) {
                 if band > 0.0 {
                     let n = fbm((sx - wox) / 260.0, sy / 70.0 + t * 0.03 * f.speed);
                     over(fog_c, fk * 0.75 * band * smooth(0.40, 0.78, n) * keep);
+                }
+            }
+            if sky_mode != "off" {
+                let (sc, sa) = sky_glow(
+                    sky_mode,
+                    sx,
+                    sy,
+                    o.bw as f32 * q,
+                    h as f32,
+                    t,
+                    sky.speed,
+                    sky.density,
+                    sky_acc,
+                    sky_ok,
+                );
+                if sa > 0.002 {
+                    over(sc, sa);
                 }
             }
             let a = (out[3] * 255.0).round() as u32;
@@ -783,7 +932,7 @@ impl App {
             }
             // та же сцена, движутся только клочья: композитору — лишь их полоса внизу
             let band = (anim && !fresh && a.drawn.get(&id) == Some(&key))
-                .then(|| 1.0 - self.st.set.fx_fog.wisp_h);
+                .then_some(1.0 - self.st.set.fx_fog.wisp_h);
             if self.atmo_draw(&mut a, id, band) {
                 // свет сменился: слой объекта тонируется сам — и его заново
                 if a.drawn.insert(id, key.clone()).is_none_or(|k| k != key) {
@@ -954,6 +1103,42 @@ pub fn tab(ui: &mut Ui, st: &State, b: R, id: &'static str) -> i32 {
             );
             y += 50;
             crate::fxset::color_row(ui, st, R::new(b.x, y, b.w, b.h), id)
+        }
+        "sky" => {
+            let k = &s.fx_sky;
+            let mut y = crate::settings::title(ui, b.x, b.y, b.w, "небо");
+            opt_btn(
+                ui,
+                R::new(lx, y, half, 26),
+                "что движется",
+                name(SKY_MODES, &k.mode),
+                Act::Drop("sky.mode"),
+            );
+            y += 38;
+            ui.slider(
+                R::new(lx, y, half, 40),
+                "заметность",
+                (k.density - 0.05) / 0.95,
+                &pct(k.density),
+                18,
+                Act::SSlider("sky.density", 0.05, 1.0, 18),
+            );
+            ui.slider(
+                R::new(rx, y, half, 40),
+                "скорость",
+                (k.speed - 0.2) / 2.8,
+                &format!("×{:.1}", k.speed),
+                28,
+                Act::SSlider("sky.speed", 0.2, 3.0, 28),
+            );
+            y += 58;
+            line(
+                ui,
+                y,
+                crate::i18n::tr("сияние — занавесы вверху, звездопад — метеоры, орбита — кольцо со спутниками, пятна — мягкие цветные облака"),
+                false,
+            );
+            y + 26
         }
         _ => {
             let l = &s.fx_light;

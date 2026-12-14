@@ -93,7 +93,7 @@ impl App {
             kurai_px::shed_code();
         }
         // мигание курсора ввода — раз в полсекунды
-        let blink = (self.st.started.elapsed().as_millis() / 500) % 2 == 0;
+        let blink = (self.st.started.elapsed().as_millis() / 500).is_multiple_of(2);
         if blink != self.st.blink {
             self.st.blink = blink;
             if self.st.field_focus.is_some() || self.st.locked {
@@ -222,6 +222,10 @@ impl App {
                 }
             } else if active_sys || (self.st.set.on_bar("media") && self.st.media.playing()) {
                 self.dirty(&SKind::Bar);
+            }
+            // game bar живёт только перерисовкой по тику (метрики каждую секунду)
+            if self.st.popup_is("gamebar") {
+                self.dirty(&SKind::Popup);
             }
             self.check_settings_file();
             // ночной свет упал сам — значок в баре гаснет

@@ -29,6 +29,7 @@ pub const KINDS: &[&str] = &[
     "hidden",
     "jobs",
     "emoji",
+    "gamebar",
 ];
 
 impl State {
@@ -89,6 +90,7 @@ fn base_size(kind: &str, st: &State) -> (i32, i32) {
         }
         "jobs" => crate::jobs::popup_size(st),
         "emoji" => (420, 430),
+        "gamebar" => (520, 196),
         "tray" => (
             300,
             66 + tray_items(st)
@@ -143,6 +145,7 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
         "hidden" => crate::hide::draw(ui, st, body),
         "jobs" => crate::jobs::draw(ui, st, body),
         "emoji" => crate::emoji::draw(ui, st, body),
+        "gamebar" => crate::gamebar::draw(ui, st, body),
         _ => {}
     }
     crate::dropdown::draw(ui, st, &crate::app::SKind::Popup, w, h);
@@ -436,7 +439,7 @@ fn spoiler_cover(ui: &mut Ui, r: R, cover: f32) {
         }
         for i in 0..n as i32 {
             buf[start + i as usize * step] =
-                (sum[0] / win) << 24 | (sum[1] / win) << 16 | (sum[2] / win) << 8 | sum[3] / win;
+                (sum[0] / win) << 24 | (sum[1] / win) << 16 | (sum[2] / win) << 8 | (sum[3] / win);
             let (out, inn) = (at(i - rad), at(i + rad + 1));
             for (k, s) in [24, 16, 8, 0].into_iter().enumerate() {
                 sum[k] = sum[k] + ch(inn, s) - ch(out, s);
@@ -946,7 +949,7 @@ pub fn tray_name(st: &State, it: &crate::dbus::TrayItem) -> String {
     let by_exec = st.apps.iter().find(|a| {
         let mut w = a.exec.split_whitespace();
         let bin = norm(w.next().unwrap_or("").rsplit('/').next().unwrap_or(""));
-        !bin.is_empty() && !w.any(|x| x.contains("://")) && keys.iter().any(|k| bin == *k)
+        !bin.is_empty() && !w.any(|x| x.contains("://")) && keys.contains(&bin)
     });
     if let Some(a) = by_exec {
         return a.name.clone();
@@ -1642,12 +1645,12 @@ fn sys(ui: &mut Ui, st: &State, b: R) {
             "rx" => widgets::graph(
                 ui,
                 gr,
-                &tail(&s.h_rx, full as f32),
+                &tail(&s.h_rx, full),
                 "line",
                 "scroll",
                 st.sys_phase(),
                 t.red,
-                Some((&tail(&s.h_tx, full as f32), t.accent2)),
+                Some((&tail(&s.h_tx, full), t.accent2)),
             ),
             _ => {
                 let (ser, k) = s.series(src);
