@@ -162,14 +162,13 @@ fn matches_query(emoji: &str, cat: &str, query: &str) -> bool {
 fn with_tone(emoji: &str, tone: u8) -> String {
     // Remove variation selector-16 (\u{fe0f}) if present - it's a Unicode compatibility marker
     let base = emoji.strip_suffix('\u{fe0f}').unwrap_or(emoji);
-    if tone == 0
-        || !GESTURE
-            .iter()
-            .any(|gesture| gesture.strip_suffix('\u{fe0f}').unwrap_or(gesture) == base)
-    {
+    // If tone is 0, just return the emoji as-is
+    if tone == 0 {
         return emoji.to_string();
     }
     // Append the tone mark to the base emoji
+    // Tones apply to emoji that support them (most smileys, thumbs, etc.)
+    // The tone mark is a combining character: U+1F3FB..U+1F3FF
     format!("{base}{}", TONES[(tone.min(5) - 1) as usize])
 }
 

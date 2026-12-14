@@ -875,6 +875,10 @@ fn focus_k(st: &State, id: &str, focused: bool, owner: bool) -> f32 {
 
 /// мягкие прыжки, пока программа просит внимания: два подскока (0.2 и 0.1 размера) и пауза,
 /// круг 1.4 с — заметно, но не скачет как при запуске
+fn arc_sin(x: f32) -> f32 {
+    (x.clamp(0.0, 1.0) * std::f32::consts::PI).sin()
+}
+
 fn urgent_hop(st: &State, id: &str, urgent: bool, owner: bool) -> f32 {
     let mut m = st.dock_urgent.borrow_mut();
     if !urgent {
@@ -898,11 +902,10 @@ fn urgent_hop(st: &State, id: &str, urgent: bool, owner: bool) -> f32 {
     }
     let ms = (t.elapsed().as_secs_f32() * 1000.0 / st.set.anim_speed.max(0.1)) % 1400.0;
     let sz = st.set.dock_size as f32;
-    let arc = |x: f32| (x.clamp(0.0, 1.0) * std::f32::consts::PI).sin();
     if ms < 320.0 {
-        sz * 0.2 * arc(ms / 320.0)
+        sz * 0.2 * arc_sin(ms / 320.0)
     } else if ms < 560.0 {
-        sz * 0.1 * arc((ms - 320.0) / 240.0)
+        sz * 0.1 * arc_sin((ms - 320.0) / 240.0)
     } else {
         0.0
     }
@@ -911,6 +914,10 @@ fn urgent_hop(st: &State, id: &str, urgent: bool, owner: bool) -> f32 {
 /// огоньки окон программы: квадратики по окну (фокус — черта), одна точка или черта. k — сила
 /// фокуса 0..1 (форма и цвет перетекают), urgent — просит внимания (свой цвет)
 #[allow(clippy::too_many_arguments)]
+fn lerp_f32(a: f32, b: f32, k: f32) -> i32 {
+    (a + (b - a) * k).round() as i32
+}
+
 fn dots(
     ui: &mut Ui,
     st: &State,
@@ -930,14 +937,13 @@ fn dots(
     } else {
         base.lerp(t.ember, k)
     };
-    let lerp = |a: f32, b: f32| (a + (b - a) * k).round() as i32;
     // от края панели: поле (dockPad) делит место со значком; огоньки — в его нижней трети
     let edge = (st.set.dock_pad / 2 - 2).max(2);
     let sq_total = n * 4 + (n - 1) * 3;
     let (len, th) = match st.set.dock_dot_style.as_str() {
-        "dot" => (lerp(4.0, 10.0), 4),
-        "line" => (lerp(10.0, 16.0), 3),
-        _ => (lerp(sq_total as f32, 14.0), 4),
+        "dot" => (lerp_f32(4.0, 10.0, k), 4),
+        "line" => (lerp_f32(10.0, 16.0, k), 3),
+        _ => (lerp_f32(sq_total as f32, 14.0, k), 4),
     };
     let at = |l: i32| match side {
         "top" => (mid - l / 2, p.y + edge),
