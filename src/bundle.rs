@@ -152,7 +152,7 @@ fn load(file: &Path) -> Result<Value, String> {
         .and_then(|t| serde_json::from_str(&t).ok())
         .ok_or_else(|| crate::tf!("не читается: {}", "cannot read: {}", file.display()))?;
     if b["format"] != FORMAT {
-        return Err(crate::tf!("это не тема yami", "not a yami theme"));
+        return Err(crate::tf!("это не тема kurai", "not a kurai theme"));
     }
     Ok(b)
 }

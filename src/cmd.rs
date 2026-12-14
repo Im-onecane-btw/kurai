@@ -213,6 +213,11 @@ fn help_msg(y: &Sty) {
             "calculator on top of everything, type numbers right away",
         ),
         (
+            "emoji",
+            "пикер эмодзи: клик — вставить (wtype) или в буфер",
+            "emoji picker: click inserts (wtype) or copies",
+        ),
+        (
             "launcher [center]",
             "лаунчер: приложения, 2+2, курсы, перевод; center — окно в центр",
             "launcher: apps, 2+2, currency, translation; center moves it back",
@@ -278,7 +283,7 @@ pub fn msg_ok(cmd: &str) -> bool {
     match head {
         "hide" => crate::features::PRIVACY && one(&mut w),
         "power" | "lock" | "bar" | "edit" | "reload" | "quit" | "ping" | "restart" | "night"
-        | "walls" | "calculator" => one(&mut w),
+        | "walls" | "calculator" | "emoji" => one(&mut w),
         // лаунчер; проверка без клавиатуры: launcher query ТЕКСТ, launcher key down|up|enter|shift-enter|esc
         "launcher" => match w.next() {
             None => true,

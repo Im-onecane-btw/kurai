@@ -610,7 +610,7 @@ impl App {
                 SKind::Snap,
                 &o,
                 Layer::Overlay,
-                "yami-screenshot",
+                "kurai-screenshot",
                 Anchor::all(),
                 (0, 0),
                 (0, 0, 0, 0),
