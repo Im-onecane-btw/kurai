@@ -287,6 +287,32 @@ fn app_themes(ui: &mut Ui, st: &State, b: R, tw: i32) {
         y += 46;
     }
     ui.wrap(PX, R::new(b.x, y, b.w, 60), "файл цветов — kurai-colors.* рядом с конфигом программы; выключил — строка подключения уходит. Темы, значки и курсоры не ставятся", t.text_faint, 3);
+    y += 64;
+    // шаблоны приложений (templates.rs): пакеты из ~/.local/share/kurai/templates и
+    // ~/.config/kurai/templates; рендер от палитры, выключенный откатывается undo-хуком
+    let templates = crate::templates::discover();
+    if !templates.is_empty() {
+        y = title(ui, b.x, y, tw, "шаблоны приложений");
+        let n = templates.len();
+        for (i, tpl) in templates.iter().enumerate() {
+            let on = s.templates_enabled.iter().any(|a| a == &tpl.id);
+            let x = if i % 2 == 0 { b.x } else { b.x + half + 20 };
+            ui.toggle(
+                R::new(x, y, half, 40),
+                &tpl.name,
+                &tpl.category,
+                on,
+                Act::STemplate(tpl.id.clone()),
+            );
+            if i % 2 == 1 {
+                y += 46;
+            }
+        }
+        if n % 2 == 1 {
+            y += 46;
+        }
+        ui.wrap(PX, R::new(b.x, y, b.w, 60), "свои шаблоны — папка в ~/.config/kurai/templates с template.toml; включить можно и kurai template on <id>", t.text_faint, 3);
+    }
 }
 
 pub(crate) fn tab_widgets(ui: &mut Ui, st: &State, b: R) {

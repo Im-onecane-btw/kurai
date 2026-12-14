@@ -1,0 +1,10 @@
+[catalog.ghostty]
+name = "ghostty"
+category = "terminal"
+
+[templates.ghostty]
+input_path = "ghostty-theme"
+output_path = "$XDG_CONFIG_HOME/ghostty/themes/kurai"
+post_hook = "bash '{{ config_dir }}/apply.sh'"
+undo_hook = "bash '{{ config_dir }}/undo.sh'"
+requires_path = "$XDG_CONFIG_HOME/ghostty/config"

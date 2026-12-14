@@ -1,0 +1,7 @@
+[catalog.yazi]
+name = "yazi"
+category = "terminal"
+
+[templates.yazi]
+input_path = "yazi-theme.toml"
+output_path = "$XDG_CONFIG_HOME/yazi/theme.toml"

@@ -1,0 +1,10 @@
+[catalog.rofi]
+name = "rofi"
+category = "launcher"
+
+[templates.rofi]
+input_path = "kurai.rasi"
+output_path = "$XDG_CONFIG_HOME/rofi/kurai.rasi"
+post_hook = "bash '{{ config_dir }}/apply.sh'"
+undo_hook = "bash '{{ config_dir }}/undo.sh'"
+requires_path = "$XDG_CONFIG_HOME/rofi/config.rasi"

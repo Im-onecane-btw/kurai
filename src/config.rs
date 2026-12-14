@@ -285,6 +285,10 @@ pub struct Settings {
     /// чужие программы в цветах палитры (recolor::APPS; настройки → цвет → программы); по умолчанию
     /// ни одной: выключенную шелл не трогает
     pub theme_apps: Vec<String>,
+    /// включённые шаблоны приложений (templates.rs, формат Noctalia): id папок из
+    /// ~/.local/share/kurai/templates и ~/.config/kurai/templates
+    #[serde(default)]
+    pub templates_enabled: Vec<String>,
     pub clock_seconds: bool,
     pub clock_date: bool,
     /// задачи (модуль `jobs`, jobs.rs): процент — сектором или точками (sector | dots); подпись
@@ -689,6 +693,7 @@ impl Default for Settings {
             tray_pinned: vec![],
             bat_hide_full: false,
             theme_apps: vec![],
+            templates_enabled: vec![],
             clock_seconds: false,
             clock_date: true,
             jobs_pct: "sector".into(),

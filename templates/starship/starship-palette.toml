@@ -1,0 +1,14 @@
+# kurai: палитра starship (вставляется в конец starship.toml)
+[palettes.kurai]
+accent = "{{accent_stripped}}"
+text = "{{text_stripped}}"
+dim = "{{text_dim_stripped}}"
+faint = "{{text_faint_stripped}}"
+panel = "{{panel_stripped}}"
+surface = "{{surface_stripped}}"
+border = "{{border_stripped}}"
+error = "{{error_stripped}}"
+ok = "{{ok_stripped}}"
+warn = "{{warn_stripped}}"
+ember = "{{ember_stripped}}"
+glow = "{{glow_stripped}}"

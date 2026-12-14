@@ -112,6 +112,7 @@ pub enum Act {
     SFontScroll,
     /// настройки → цвет → программы: красить ли эту программу (recolor::APPS)
     SThemeApp(&'static str),
+    STemplate(String),
     SSlider(&'static str, f32, f32, i32),
     SCycle(&'static str),
     /// число в пикселях (config::NUMS): на шаг вниз (-1) или вверх (+1); колесо — тоже

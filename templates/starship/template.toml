@@ -1,0 +1,10 @@
+[catalog.starship]
+name = "Starship"
+category = "terminal"
+
+[templates.starship]
+input_path = "starship-palette.toml"
+output_path = "$XDG_CONFIG_HOME/starship/kurai-palette.toml"
+post_hook = "bash '{{ config_dir }}/apply.sh'"
+undo_hook = "bash '{{ config_dir }}/undo.sh'"
+requires_path = "$XDG_CONFIG_HOME/starship.toml"

@@ -50,6 +50,16 @@ impl App {
                 self.settings_changed();
                 return true;
             }
+            Act::STemplate(id) => {
+                match s.templates_enabled.iter().position(|a| a == id) {
+                    Some(i) => {
+                        s.templates_enabled.remove(i);
+                    }
+                    None => s.templates_enabled.push(id.clone()),
+                }
+                self.settings_changed();
+                return true;
+            }
             Act::SCtlTile(k) => {
                 match s.control_tiles.iter().position(|x| x == k) {
                     // хоть одна плитка остаётся

@@ -1,0 +1,24 @@
+/* kurai: цвета браузера; подключение — @import в userChrome.css профиля */
+:root {
+  --lwt-accent-color: {{bg}} !important;
+  --lwt-accent-color-inactive: {{bg | darken(0.1)}} !important;
+  --lwt-text-color: {{text}} !important;
+  --toolbar-bgcolor: {{panel}} !important;
+  --toolbar-color: {{text}} !important;
+  --toolbar-field-background-color: {{code_bg}} !important;
+  --toolbar-field-border-color: {{border}} !important;
+  --toolbar-field-focus-background-color: {{surface}} !important;
+  --urlbar-popup-bgcolor: {{panel}} !important;
+  --urlbar-box-bgcolor: {{code_bg}} !important;
+  --urlbar-box-hover-bgcolor: {{surface}} !important;
+  --urlbar-box-focus-bgcolor: {{surface_hi}} !important;
+  --sidebar-background-color: {{panel}} !important;
+  --sidebar-text-color: {{text}} !important;
+  --tab-selected-bgcolor: {{surface_hi}} !important;
+  --tab-hover-background-color: {{surface}} !important;
+  --tab-icon-overlay-stroke: {{accent}} !important;
+  --zen-primary-color: {{accent}} !important;
+  --zen-colors-border: {{border}} !important;
+  --zen-dialog-background: {{panel}} !important;
+  --zen-dialog-color: {{text}} !important;
+}

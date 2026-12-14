@@ -1,0 +1,7 @@
+[catalog.hyprland]
+name = "Hyprland (рамки)"
+category = "compositor"
+
+[templates.hyprland]
+input_path = "hypr-colors.lua"
+output_path = "$XDG_CACHE_HOME/ryoku/hypr-colors.lua"

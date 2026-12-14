@@ -1,0 +1,44 @@
+/* kurai: тема rofi от палитры шелла */
+* {
+    background-color: {{panel}};
+    text-color: {{text}};
+    border-color: {{border}};
+    selected-normal-background-color: {{accent}};
+    selected-normal-foreground-color: {{on_accent}};
+    normal-background-color: {{panel}};
+    normal-foreground-color: {{text}};
+    alternate-normal-background-color: {{surface}};
+    alternate-normal-foreground-color: {{text}};
+    urgent-normal-background-color: {{panel}};
+    urgent-normal-foreground-color: {{error}};
+    active-normal-background-color: {{panel}};
+    active-normal-foreground-color: {{ok}};
+}
+window {
+    background-color: {{panel}};
+    border: 2px solid;
+    border-color: {{accent}};
+    padding: 12px;
+}
+mainbox { background-color: {{panel}}; border: 0px; padding: 0px; }
+inputbar {
+    background-color: {{panel}};
+    text-color: {{text}};
+    padding: 8px 12px;
+    children: [ prompt, textbox-prompt-colon, entry, case-indicator ];
+}
+prompt { background-color: {{panel}}; text-color: {{accent}}; }
+textbox-prompt-colon { background-color: {{panel}}; text-color: {{accent}}; }
+entry { background-color: {{panel}}; text-color: {{text}}; }
+case-indicator { background-color: {{panel}}; text-color: {{text_dim}}; }
+listview { background-color: {{panel}}; padding: 8px 0px; lines: 10; }
+element { background-color: {{panel}}; text-color: {{text}}; padding: 6px 12px; }
+element selected.normal {
+    background-color: {{accent}};
+    text-color: {{on_accent}};
+}
+element alternate.normal { background-color: {{surface}}; text-color: {{text}}; }
+element selected.active { background-color: {{accent}}; text-color: {{on_accent}}; }
+element selected.urgent { background-color: {{error}}; text-color: {{on_accent}}; }
+scrollbar { background-color: {{panel}}; }
+handle { background-color: {{border}}; }

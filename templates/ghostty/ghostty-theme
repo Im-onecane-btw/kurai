@@ -1,0 +1,22 @@
+# kurai: тема ghostty от палитры шелла
+background = {{bg_stripped}}
+foreground = {{text_stripped}}
+cursor-color = {{accent_stripped}}
+selection-background = {{selection_stripped}}
+selection-foreground = {{text_hi_stripped}}
+palette = 0={{code_bg}}
+palette = 1={{error}}
+palette = 2={{ok}}
+palette = 3={{ember}}
+palette = 4={{accent}}
+palette = 5={{glow}}
+palette = 6={{dim}}
+palette = 7={{text_dim}}
+palette = 8={{shade}}
+palette = 9={{error | lighten(0.2)}}
+palette = 10={{ok | lighten(0.2)}}
+palette = 11={{warn}}
+palette = 12={{accent | lighten(0.2)}}
+palette = 13={{glow | lighten(0.2)}}
+palette = 14={{text}}
+palette = 15={{text_hi}}

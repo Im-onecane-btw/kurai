@@ -1,0 +1,10 @@
+[catalog.tmux]
+name = "tmux"
+category = "terminal"
+
+[templates.tmux]
+input_path = "tmux-theme.conf"
+output_path = "$XDG_CONFIG_HOME/tmux/kurai-theme.conf"
+post_hook = "bash '{{ config_dir }}/apply.sh'"
+undo_hook = "bash '{{ config_dir }}/undo.sh'"
+requires_path = "$XDG_CONFIG_HOME/tmux/tmux.conf"

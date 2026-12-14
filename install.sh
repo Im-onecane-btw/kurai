@@ -93,6 +93,12 @@ if [ "$install" = 1 ]; then
     command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database -q "$data/applications" || true
     command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q -t "$data/icons/hicolor" || true
     echo "desktop entry: $data/applications/kurai.desktop (icon kurai)"
+    # шаблоны приложений (templates/ в репозитории): встроенный каталог
+    if [ -d templates ]; then
+        mkdir -p "$data/kurai/templates"
+        cp -r templates/. "$data/kurai/templates/"
+        echo "templates: $data/kurai/templates"
+    fi
     "$prefix/kurai" version
     # запустить новый бинарник в фоне: работающий шелл перезапускается сам (exec на месте —
     # остаётся ребёнком компоновщика), иначе — новый сеанс без терминала, вывод в никуда

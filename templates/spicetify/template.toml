@@ -1,0 +1,9 @@
+[catalog.spicetify]
+name = "Spicetify"
+category = "audio"
+
+[templates.spicetify]
+input_path = "color.ini"
+output_path = "$XDG_CONFIG_HOME/spicetify/Themes/kurai/color.ini"
+post_hook = "bash '{{ config_dir }}/apply.sh'"
+requires_path = "$XDG_CONFIG_HOME/spicetify/config-xpui.ini"

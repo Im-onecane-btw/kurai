@@ -1,0 +1,33 @@
+/* kurai: Discord via Vencord-тема; файл пишется шеллом, не правь руками */
+:root {
+  --background-primary: {{panel}};
+  --background-secondary: {{bg}};
+  --background-secondary-alt: {{code_bg}};
+  --background-tertiary: {{code_bg}};
+  --background-floating: {{panel | darken(0.1)}};
+  --background-modifier-hover: {{surface | lighten(0.15)}};
+  --background-modifier-active: {{surface_hi}};
+  --background-modifier-selected: {{surface_hi}};
+  --input-background: {{code_bg}};
+  --channeltextarea-background: {{code_bg}};
+  --text-normal: {{text}};
+  --text-muted: {{text_dim}};
+  --text-faint: {{text_faint}};
+  --header-primary: {{text_hi}};
+  --header-secondary: {{text_dim}};
+  --interactive-normal: {{text_dim}};
+  --interactive-hover: {{text_hi}};
+  --interactive-active: {{accent}};
+  --text-link: {{accent}};
+  --background-accent: {{accent}};
+  --brand-500: {{accent}};
+  --brand-560: {{accent | darken(0.15)}};
+  --scrollbar-thin-thumb: {{border}};
+  --scrollbar-auto-thumb: {{border}};
+  --scrollbar-auto-track: transparent;
+  --status-red: {{error}};
+  --status-green: {{ok}};
+  --status-yellow: {{warn}};
+  --mention-background: {{accent | alpha(0.25)}};
+  --mention-foreground: {{accent | lighten(0.3)}};
+}

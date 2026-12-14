@@ -610,6 +610,7 @@ pub fn run(args: &[String]) -> i32 {
         },
         Some("palette") => palette(&y, &a[1..]),
         Some("design") => design(&y, &a[1..]),
+        Some("template") | Some("templates") => crate::templates::cli(&a[1..]),
         Some("wallpaper") => {
             // шелл живёт в другой папке: путь — абсолютный
             let p = a[1..].join(" ");

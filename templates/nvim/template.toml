@@ -1,0 +1,10 @@
+[catalog.nvim]
+name = "Neovim"
+category = "editor"
+
+[templates.nvim]
+input_path = "kurai.lua"
+output_path = "$XDG_DATA_HOME/nvim/site/colors/kurai.lua"
+post_hook = "bash '{{ config_dir }}/apply.sh'"
+undo_hook = "bash '{{ config_dir }}/undo.sh'"
+requires_path = "$XDG_CONFIG_HOME/nvim/init.lua"

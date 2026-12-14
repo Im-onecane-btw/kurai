@@ -87,6 +87,7 @@ mod snapniri;
 mod snow;
 mod sound;
 mod sys;
+mod templates;
 mod themetab;
 mod tick;
 mod timer;

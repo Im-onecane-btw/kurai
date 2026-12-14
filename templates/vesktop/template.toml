@@ -1,0 +1,18 @@
+[catalog.vesktop]
+name = "Vesktop/Vencord (Discord)"
+category = "chat"
+
+[templates.vesktop]
+input_path = "vesktop.css"
+output_path = "$XDG_CONFIG_HOME/vesktop/themes/kurai.theme.css"
+requires_path = "$XDG_CONFIG_HOME/vesktop"
+
+[templates.vencord]
+input_path = "vesktop.css"
+output_path = "$XDG_CONFIG_HOME/Vencord/themes/kurai.theme.css"
+requires_path = "$XDG_CONFIG_HOME/Vencord"
+
+[templates.equicord]
+input_path = "vesktop.css"
+output_path = "$XDG_CONFIG_HOME/Equicord/themes/kurai.theme.css"
+requires_path = "$XDG_CONFIG_HOME/Equicord"

@@ -1,0 +1,9 @@
+[catalog.zen]
+name = "Zen/Firefox (userChrome)"
+category = "browser"
+
+[templates.zen]
+input_path = "userchrome.css"
+output_path_dynamic = "bash '{{ config_dir }}/find-chrome.sh'"
+post_hook = "bash '{{ config_dir }}/apply.sh'"
+undo_hook = "bash '{{ config_dir }}/undo.sh'"

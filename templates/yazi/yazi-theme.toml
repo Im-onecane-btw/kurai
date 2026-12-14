@@ -1,0 +1,79 @@
+# kurai: тема yazi от палитры шелла; пишется целиком, не правь руками
+[mgr]
+cwd = { fg = "{{text}}" }
+hovered = { fg = "{{text_hi}}", bg = "{{surface}}" }
+preview_hovered = { underline = true }
+find_keyword = { fg = "{{accent}}", bold = true }
+find_position = { fg = "{{accent}}", bold = true }
+marker_copied = { fg = "{{accent}}", bg = "{{accent}}" }
+marker_cut = { fg = "{{error}}", bg = "{{error}}" }
+marker_marked = { fg = "{{glow}}", bg = "{{glow}}" }
+marker_selected = { fg = "{{accent}}", bg = "{{accent}}" }
+tab_active = { fg = "{{on_accent}}", bg = "{{accent}}" }
+tab_inactive = { fg = "{{text_dim}}", bg = "{{panel}}" }
+border_symbol = "│"
+border_style = { fg = "{{border}}" }
+
+[mode]
+normal_main = { fg = "{{on_accent}}", bg = "{{accent}}", bold = true }
+normal_alt = { fg = "{{accent}}", bg = "{{panel}}" }
+select_main = { fg = "{{on_accent}}", bg = "{{glow}}", bold = true }
+select_alt = { fg = "{{glow}}", bg = "{{panel}}" }
+unset_main = { fg = "{{error}}", bg = "{{panel}}", bold = true }
+unset_alt = { fg = "{{error}}", bg = "{{panel}}" }
+
+[status]
+progress_label = { fg = "{{text_hi}}", bold = true }
+progress_normal = { fg = "{{accent}}", bg = "{{panel}}" }
+progress_error = { fg = "{{error}}", bg = "{{panel}}" }
+
+[input]
+border = { fg = "{{accent}}" }
+title = {}
+value = {}
+selected = { reversed = true }
+
+[pick]
+border = { fg = "{{accent}}" }
+active = { fg = "{{text_hi}}", bold = true }
+inactive = {}
+
+[cmp]
+border = { fg = "{{accent}}" }
+active = { fg = "{{text_hi}}", bold = true }
+inactive = {}
+
+[tasks]
+border = { fg = "{{accent}}" }
+title = {}
+hovered = { fg = "{{text_hi}}", underline = true }
+
+[which]
+mask = { bg = "{{panel}}" }
+cand = { fg = "{{accent}}" }
+rest = { fg = "{{text}}" }
+desc = { fg = "{{text_dim}}" }
+separator = "  "
+separator_style = { fg = "{{text_faint}}" }
+
+[help]
+on = { fg = "{{accent}}" }
+run = { fg = "{{text_dim}}" }
+hovered = { reversed = true, bold = true }
+footer = { fg = "{{text_hi}}", bg = "{{panel}}" }
+
+[notify]
+title_info = { fg = "{{accent}}" }
+title_warn = { fg = "{{warn}}" }
+title_error = { fg = "{{error}}" }
+
+[filetype]
+rules = [
+	{ mime = "image/*", fg = "{{glow}}" },
+	{ mime = "{audio,video}/*", fg = "{{ember}}" },
+	{ mime = "application/{zip,gzip,x-tar,x-bzip2,x-7z-compressed,x-rar,vnd.rar,x-xz,zstd}", fg = "{{text_dim}}" },
+	{ url = "*", is = "orphan", fg = "{{error}}" },
+	{ url = "*", is = "exec", fg = "{{ok}}" },
+	{ url = "*/", fg = "{{accent}}", bold = true },
+	{ url = "*", fg = "{{text}}" },
+]

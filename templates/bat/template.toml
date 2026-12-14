@@ -1,0 +1,9 @@
+[catalog.bat]
+name = "bat"
+category = "terminal"
+
+[templates.bat]
+input_path = "kurai.tmTheme"
+output_path = "$XDG_CONFIG_HOME/bat/themes/kurai.tmTheme"
+post_hook = "bash '{{ config_dir }}/apply.sh'"
+undo_hook = "bash '{{ config_dir }}/undo.sh'"

@@ -230,7 +230,12 @@ impl App {
 
     /// палитра или список программ сменились — перекрасить их в нити (запись файлов, gsettings)
     pub fn write_palette(&mut self) {
-        let key = format!("{}|{:?}", self.st.t.palette_json(), self.st.set.theme_apps);
+        let key = format!(
+            "{}|{:?}|{:?}",
+            self.st.t.palette_json(),
+            self.st.set.theme_apps,
+            self.st.set.templates_enabled
+        );
         if key == self.palette_written {
             return;
         }
@@ -238,6 +243,10 @@ impl App {
         let (p, apps) = (
             crate::recolor::Pal::of(&self.st.t),
             self.st.set.theme_apps.clone(),
+        );
+        let (tsnap, tenabled) = (
+            crate::templates::Snap::of(&self.st.t),
+            self.st.set.templates_enabled.clone(),
         );
         // по одной перекраске за раз, и только последняя: две быстрые смены (тема, потом акцент из
         // обоев) иначе гонятся, и gsettings мог остаться за прошлой
@@ -249,6 +258,8 @@ impl App {
             let _one = RUN.lock();
             if GEN.load(std::sync::atomic::Ordering::SeqCst) == gen {
                 crate::recolor::apply(&p, &apps);
+                // шаблоны приложений (Noctalia-стиль): рендер включённых, откат выключенных
+                crate::templates::apply(tsnap, &tenabled);
                 // значки папок перекрашены на диске: свой кеш значков (стол, док) — заново
                 if apps.iter().any(|a| a == "icons") {
                     let _ = tx.send(crate::app::Msg::IconsRecolored);
