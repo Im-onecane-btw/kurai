@@ -95,18 +95,22 @@ mod tests {
     }
 
     #[test]
-    fn presets_keep_unrelated_customization_and_unhide_included_modules() {
+    fn presets_change_only_shape_not_modules() {
+        // пресет — только форма: модули, скрытые и чужие настройки не трогаем
         let mut s = Settings::default();
         s.accent = "#123456".into();
         s.bar_hidden = vec!["cpu".into(), "media".into()];
+        let (left, center, right) = (s.bar_left.clone(), s.bar_center.clone(), s.bar_right.clone());
         assert!(super::apply_preset(&mut s, "monitor"));
-        assert_eq!(
-            s.bar_right,
-            ["cpu", "ram", "temp", "gpu", "bat", "vol", "tray", "clock"]
-        );
-        assert_eq!(s.bar_hidden, ["media"]);
+        assert_eq!(s.bar_left, left);
+        assert_eq!(s.bar_center, center);
+        assert_eq!(s.bar_right, right);
+        assert_eq!(s.bar_hidden, ["cpu", "media"]);
         assert_eq!(s.accent, "#123456");
         assert!(s.bar_float);
+        assert!(super::apply_preset(&mut s, "notch"));
+        assert!(s.bar_island && s.island_hang);
+        assert_eq!(s.bar_left, left);
         assert!(!super::apply_preset(&mut s, "unknown"));
     }
 }
@@ -136,121 +140,24 @@ pub const PRESETS: &[(&str, &str, &str)] = &[
     ("notch", "вырез", "notch — островок, прибитый к верхнему краю"),
     ("frame", "рамка", "frame — плашка во всю ширину с рамкой"),
     ("segmented", "сегменты", "segmented — широкая плашка с центром"),
-    ("monitor", "датчики", "мониторный набор модулей"),
+    ("monitor", "датчики", "острая рамка, малый радиус"),
 ];
 
 /// Ready-made layouts; module-specific settings remain untouched.
 pub fn apply_preset(s: &mut Settings, preset: &str) -> bool {
-    // (left, center, right, floating, width, margin, radius, island, island_hang)
-    let (left, center, right, floating, width, margin, radius, island, hang) = match preset {
-        "compact" | "flat" => (
-            &["launcher", "workspaces"][..],
-            &["tasks"][..],
-            &["tray", "vol", "clock", "settings"][..],
-            false,
-            100,
-            0,
-            0,
-            false,
-            false,
-        ),
-        "floating" => (
-            &["launcher", "workspaces"][..],
-            &["tasks"][..],
-            &["tray", "vol", "clock", "settings"][..],
-            true,
-            84,
-            14,
-            8,
-            false,
-            false,
-        ),
-        "islands" => (
-            &["launcher", "workspaces"][..],
-            &["tasks"][..],
-            &["vol", "tray", "clock"][..],
-            true,
-            100,
-            12,
-            10,
-            false,
-            false,
-        ),
-        "one-island" => (
-            &["launcher", "workspaces"][..],
-            &["tasks"][..],
-            &["vol", "tray", "clock"][..],
-            false,
-            100,
-            6,
-            0,
-            true,
-            false,
-        ),
-        "pill" | "pills" => (
-            &["launcher", "workspaces"][..],
-            &["tasks"][..],
-            &["vol", "tray", "clock"][..],
-            true,
-            72,
-            12,
-            7,
-            false,
-            false,
-        ),
-        "notch" => (
-            &["launcher", "workspaces"][..],
-            &["tasks"][..],
-            &["vol", "tray", "clock"][..],
-            false,
-            100,
-            6,
-            0,
-            true,
-            true,
-        ),
-        "frame" => (
-            &["launcher", "workspaces"][..],
-            &["tasks"][..],
-            &["vol", "tray", "clock"][..],
-            false,
-            100,
-            8,
-            4,
-            false,
-            false,
-        ),
-        "segmented" => (
-            &["launcher", "workspaces"][..],
-            &["tasks"][..],
-            &["tray", "vol", "clock", "settings"][..],
-            true,
-            92,
-            10,
-            6,
-            false,
-            false,
-        ),
-        "monitor" => (
-            &["launcher", "workspaces"][..],
-            &["tasks"][..],
-            &["cpu", "ram", "temp", "gpu", "bat", "vol", "tray", "clock"][..],
-            true,
-            100,
-            8,
-            4,
-            false,
-            false,
-        ),
+    // только форма бара: модули, их порядок и прочие настройки не трогаем
+    let (floating, width, margin, radius, island, hang) = match preset {
+        "compact" | "flat" => (false, 100, 0, 0, false, false),
+        "floating" => (true, 84, 14, 8, false, false),
+        "islands" => (true, 100, 12, 10, false, false),
+        "one-island" => (false, 100, 6, 0, true, false),
+        "pill" | "pills" => (true, 72, 12, 7, false, false),
+        "notch" => (false, 100, 6, 0, true, true),
+        "frame" => (true, 100, 8, 4, false, false),
+        "segmented" => (true, 92, 10, 6, false, false),
+        "monitor" => (true, 100, 8, 2, false, false),
         _ => return false,
     };
-
-    s.bar_left = left.iter().map(|m| (*m).to_string()).collect();
-    s.bar_center = center.iter().map(|m| (*m).to_string()).collect();
-    s.bar_right = right.iter().map(|m| (*m).to_string()).collect();
-    let included: Vec<&str> = left.iter().chain(center).chain(right).copied().collect();
-    s.bar_hidden
-        .retain(|hidden| !included.contains(&hidden.as_str()));
     s.bar_float = floating;
     s.bar_width_pc = width;
     s.bar_margin = margin;
@@ -993,6 +900,7 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
                     s.temp > 80.0,
                 ),
             };
+            let face = crate::font::clock(16, "pixel");
             let lw = ui.w(PX, label);
             // у диска истории нет: «график» — шкалой
             let style = if m == "disk" && st.set.cpu_style == "graph" {
@@ -1002,7 +910,7 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
             };
             let gw = if style == "number" { 0 } else { 48 };
             // число — в слоте по двузначному: без хвоста пустоты до соседа
-            let nw = ui.w(PX, &txt).max(ui.w(PX, "88%"));
+            let nw = ui.w(face, &txt).max(ui.w(face, "88%"));
             let w = lw + 6 + gw + if gw > 0 { 6 } else { 0 } + nw;
             if measure {
                 return w;
@@ -1050,7 +958,7 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
             }
             let tx = gx + gw + if gw > 0 { 6 } else { 0 };
             ui.text_in(
-                PX,
+                face,
                 R::new(tx, 0, nw, H - 1),
                 &txt,
                 if hot { t.ember } else { t.text_dim },
@@ -1153,7 +1061,9 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
                 tm.day,
                 tm.mon
             );
-            let tw = ui.w(PX, &time);
+            // время — крупным пиксельным кеглем часового виджета: цифры читаются, не лепимся
+            let face = crate::font::clock(24, "pixel");
+            let tw = ui.w(face, &time);
             let dw = if st.set.clock_date {
                 ui.w(PX, &date) + 6
             } else {
@@ -1185,7 +1095,7 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
                 }
                 let x = x + DOT;
                 ui.text_in(
-                    PX,
+                    face,
                     R::new(x, 0, tw, H - 1),
                     &time,
                     if hov { t.text_hi } else { t.text },
@@ -1224,10 +1134,11 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
             // шкала или график — как у цп и памяти: подпись, заполнение, процент работы вентиляторов
             if st.set.fan_style != "rpm" {
                 let label = "fan";
+                let face = crate::font::clock(16, "pixel");
                 let lw = ui.w(PX, label);
                 let gw = if st.set.fan_style == "number" { 0 } else { 48 };
                 let txt = format!("{}%", (f.pct() * 100.0).round());
-                let nw = ui.w(PX, &txt).max(ui.w(PX, "88%"));
+                let nw = ui.w(face, &txt).max(ui.w(face, "88%"));
                 let w = lw + 6 + gw + if gw > 0 { 6 } else { 0 } + nw;
                 if measure {
                     return w;
@@ -1268,7 +1179,7 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
                 }
                 let tx = gx + gw + if gw > 0 { 6 } else { 0 };
                 ui.text_in(
-                    PX,
+                    face,
                     R::new(tx, 0, nw, H - 1),
                     &txt,
                     if f.critical { t.ember } else { t.text_dim },

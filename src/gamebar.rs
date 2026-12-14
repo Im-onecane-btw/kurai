@@ -57,6 +57,42 @@ pub fn recording() -> bool {
     REC.load(Ordering::Relaxed)
 }
 
+static AUTO: AtomicBool = AtomicBool::new(false);
+static MUTED: AtomicBool = AtomicBool::new(false);
+static PREV: AtomicBool = AtomicBool::new(false);
+
+/// авто-режим (настройка game_bar): игра/полный экран в фокусе — оверлей сам появляется,
+/// ушёл из игры — сам закрывается; закрытый рукой поверх игры не вылезает снова
+pub fn auto(app: &mut crate::app::App) {
+    if !app.st.set.game_bar {
+        return;
+    }
+    let want = app.st.game.game || app.st.game.fullscreen;
+    let open = app.st.popup_is("gamebar");
+    let prev = PREV.swap(open, Ordering::Relaxed);
+    if want && !open {
+        if prev {
+            MUTED.store(true, Ordering::Relaxed);
+            AUTO.store(false, Ordering::Relaxed);
+        }
+        if !MUTED.load(Ordering::Relaxed) {
+            let out = app.focus_out();
+            let (ow, _) = app.output_size(&out);
+            app.open_popup("gamebar", &out, ow / 2);
+            AUTO.store(true, Ordering::Relaxed);
+        }
+    } else if !want {
+        MUTED.store(false, Ordering::Relaxed);
+        if open && AUTO.load(Ordering::Relaxed) {
+            AUTO.store(false, Ordering::Relaxed);
+            app.close_popup_now();
+        }
+    }
+    if app.st.popup_is("gamebar") {
+        app.dirty(&crate::app::SKind::Popup);
+    }
+}
+
 /// старт/стоп записи экрана (wf-recorder в ~/Videos); состояние перепроверяется нитью
 pub fn toggle_recording() {
     let starting = !recorder_running();

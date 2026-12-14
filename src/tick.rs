@@ -223,10 +223,8 @@ impl App {
             } else if active_sys || (self.st.set.on_bar("media") && self.st.media.playing()) {
                 self.dirty(&SKind::Bar);
             }
-            // game bar живёт только перерисовкой по тику (метрики каждую секунду)
-            if self.st.popup_is("gamebar") {
-                self.dirty(&SKind::Popup);
-            }
+            // game bar: авто-показ поверх игры + перерисовка по тику (метрики каждую секунду)
+            crate::gamebar::auto(self);
             self.check_settings_file();
             // ночной свет упал сам — значок в баре гаснет
             let n = self.st.night.running();
