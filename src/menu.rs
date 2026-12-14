@@ -13,7 +13,6 @@ pub enum MAct {
     Tray(String, String, i32),
     Widget(u32, &'static str, String),
     WidgetDel(u32),
-    Dock(&'static str, &'static str),
     /// смешанный трей: закрепить или открепить программу (ключ — popups::tray_key)
     TrayPin(String),
     /// список трея из островка: открыть программу, как щелчком по значку
