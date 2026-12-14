@@ -124,6 +124,7 @@ impl App {
             Act::EmojiCat(cat) => {
                 self.st.emoji_cat = cat.to_string();
                 self.st.emoji_query.clear();
+                self.st.emoji_sel = 0;
                 crate::emoji::focus_search(self, false);
                 return;
             }

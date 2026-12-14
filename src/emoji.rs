@@ -20,53 +20,56 @@ pub const CATS: &[(&str, &str)] = &[
     ("symbols", "♥"),
 ];
 
-const SMILE: &[&str] = &[
-    "😀", "😁", "😂", "🤣", "😃", "😄", "😅", "😆", "😉", "😊", "😇", "🥰", "😍", "🤩", "😘", "😗",
-    "☺️", "😚", "😋", "😛", "😝", "🤑", "🤗", "🤭", "🤫", "🤔", "🤐", "🤨", "😐", "😑", "😶", "😏",
-    "😒", "🙄", "😬", "🤥", "😌", "😔", "😪", "🤤", "😴", "😷", "🤒", "🤕", "🤢", "🤮", "🥵", "🥶",
-];
+/// весь набор эмодзи: src/emoji.txt (cat<TAB>emoji<TAB>name<TAB>keywords),
+/// имена и ключевые слова — Unicode CLDR (через ассет Noctalia, MIT)
+pub struct Entry {
+    pub cat: &'static str,
+    pub emoji: String,
+    pub name: String,
+    pub keywords: String,
+}
 
-const GESTURE: &[&str] = &[
-    "👋", "🤚", "🖐️", "✋", "🖖", "👌", "🤌", "🤏", "✌️", "🤞", "🤟", "🤘", "🤙", "👈", "👉", "👆",
-    "🖕", "👇", "☝️", "👍", "👎", "✊", "👊", "🤛", "🤜", "👏", "🙌", "👐", "🤲", "🙏", "💪", "✍️",
-];
+fn entries() -> &'static [Entry] {
+    static CACHE: std::sync::OnceLock<Vec<Entry>> = std::sync::OnceLock::new();
+    CACHE.get_or_init(|| {
+        include_str!("emoji.txt")
+            .lines()
+            .filter_map(|l| {
+                let mut p = l.splitn(4, '\t');
+                let (cat, emoji, name, kw) = (p.next()?, p.next()?, p.next()?, p.next().unwrap_or(""));
+                let cat: &'static str = match cat {
+                    "smile" => "smile",
+                    "gesture" => "gesture",
+                    "nature" => "nature",
+                    "food" => "food",
+                    "travel" => "travel",
+                    "objects" => "objects",
+                    _ => "symbols",
+                };
+                Some(Entry {
+                    cat,
+                    emoji: emoji.to_string(),
+                    name: name.to_lowercase(),
+                    keywords: kw.replace(',', " ").to_lowercase(),
+                })
+            })
+            .collect()
+    })
+}
 
-const NATURE: &[&str] = &[
-    "🐶", "🐱", "🐭", "🐹", "🐰", "🦊", "🐻", "🐼", "🐨", "🐯", "🦁", "🐮", "🐷", "🐸", "🐵", "🐔",
-    "🐧", "🐦", "🐤", "🦆", "🦅", "🦉", "🐝", "🐛", "🦋", "🐌", "🐞", "🐜", "🦗", "🌸", "🌻", "🌲",
-];
-
-const FOOD: &[&str] = &[
-    "🍏", "🍎", "🍐", "🍊", "🍋", "🍌", "🍉", "🍇", "🍓", "🫐", "🍈", "🍒", "🥥", "🥝", "🍅", "🥑",
-    "🍕", "🍔", "🍟", "🌭", "🥪", "🌮", "🌯", "🥗", "🍝", "🍜", "🍣", "🍩", "🍪", "🎂", "🍰", "☕",
-];
-
-const TRAVEL: &[&str] = &[
-    "🚗", "🚕", "🚙", "🚌", "🚎", "🏎️", "🚓", "🚑", "🚒", "🚐", "🛻", "🚚", "🚛", "🚜", "🏍️", "🚲",
-    "✈️", "🚀", "🛸", "🚁", "⛵", "🚢", "🏠", "🏡", "🏢", "🏰", "🗼", "🗽", "⛩️", "🗺️", "🧭", "🏔️",
-];
-
-const OBJECTS: &[&str] = &[
-    "⌚", "📱", "💻", "⌨️", "🖥️", "🖨️", "🖱️", "💾", "💿", "📷", "📸", "📹", "🎥", "📞", "☎️", "📺",
-    "📻", "🎙️", "🎧", "🎤", "🎮", "🕹️", "🎲", "🧩", "🎨", "🧵", "🧶", "📦", "💡", "🔑", "🔒", "📌",
-];
-
-const SYMBOLS: &[&str] = &[
-    "❤️", "🧡", "💛", "💚", "💙", "💜", "🖤", "🤍", "🤎", "💔", "❣️", "💕", "💞", "💓", "💗", "💖",
-    "✨", "⭐", "🌟", "🔥", "💥", "☀️", "🌙", "⚡", "☁️", "🌈", "⚠️", "✅", "❌", "❓", "❗", "♾️",
-];
-
-fn list(cat: &str) -> &'static [&'static str] {
-    match cat {
-        "smile" => SMILE,
-        "gesture" => GESTURE,
-        "nature" => NATURE,
-        "food" => FOOD,
-        "travel" => TRAVEL,
-        "objects" => OBJECTS,
-        "symbols" => SYMBOLS,
-        _ => SMILE,
-    }
+/// эмодзи категории (жесты — сразу с тоном кожи)
+fn cat_items(st: &State, cat: &str) -> Vec<String> {
+    entries()
+        .iter()
+        .filter(|e| e.cat == cat)
+        .map(|e| {
+            if cat == "gesture" {
+                with_tone(&e.emoji, st.set.emoji_tone)
+            } else {
+                e.emoji.clone()
+            }
+        })
+        .collect()
 }
 
 const TONES: [char; 5] = [
@@ -147,42 +150,131 @@ fn cat_aliases(cat: &str) -> &'static str {
     }
 }
 
-fn matches_query(emoji: &str, cat: &str, query: &str) -> bool {
-    let q = query.trim().to_lowercase();
-    if q.is_empty() {
-        return false;
+/// насколько запись подходит под запрос (меньше = лучше): начало имени/слова,
+/// имя целиком, ключевые слова, русские алиасы, категория, сам глиф, кодпоинт (1f600)
+fn entry_score(e: &Entry, q: &str) -> Option<u8> {
+    if e.emoji == q {
+        return Some(0);
     }
-    let emoji_lower = emoji.to_lowercase();
-    !emoji_lower.is_empty()
-        && (emoji_lower.contains(&q)
-            || aliases(emoji).to_lowercase().contains(&q)
-            || cat_aliases(cat).to_lowercase().contains(&q))
+    if e.name.split_whitespace().any(|w| w.starts_with(q)) || e.name.starts_with(q) {
+        return Some(1);
+    }
+    if e.name.contains(q) {
+        return Some(2);
+    }
+    if e.keywords.split_whitespace().any(|w| w.starts_with(q)) {
+        return Some(3);
+    }
+    if e.keywords.contains(q) || aliases(&e.emoji).contains(q) {
+        return Some(4);
+    }
+    if cat_aliases(e.cat).contains(q) {
+        return Some(5);
+    }
+    let hex = e
+        .emoji
+        .chars()
+        .next()
+        .map(|c| format!("{:x}", c as u32))
+        .unwrap_or_default();
+    if q.trim_start_matches("u+").trim_start_matches("0x") == hex {
+        return Some(6);
+    }
+    None
 }
 
 fn with_tone(emoji: &str, tone: u8) -> String {
     // Remove variation selector-16 (\u{fe0f}) if present - it's a Unicode compatibility marker
     let base = emoji.strip_suffix('\u{fe0f}').unwrap_or(emoji);
-    if tone == 0 || !GESTURE.contains(&base) {
+    // тон вешаем только на одиночный скаляр: ZWJ/флаги/кластеры кожи не переносят
+    if tone == 0 || base.chars().count() != 1 {
         return emoji.to_string();
     }
     format!("{base}{}", TONES[(tone.min(5) - 1) as usize])
 }
 
-fn search_results(st: &State, query: &str) -> Vec<String> {
-    let mut result = Vec::new();
-    for (cat, _) in CATS.iter().filter(|(cat, _)| *cat != "recent") {
-        for emoji in list(cat) {
-            if matches_query(emoji, cat, query) && !result.iter().any(|e| e == emoji) {
-                result.push(with_tone(emoji, st.set.emoji_tone));
-            }
-        }
+/// поиск по всему набору: имя (CLDR), ключевые слова, русские алиасы, кодпоинт.
+/// недавние, попавшие в выборку, — первыми внутри своей группы релевантности
+pub fn search_results(st: &State, query: &str) -> Vec<String> {
+    search_entries(query, st.set.emoji_tone, &st.emoji_recents)
+}
+
+pub fn search_entries(query: &str, tone: u8, recents: &[String]) -> Vec<String> {
+    let q = query.trim().to_lowercase();
+    if q.is_empty() {
+        return Vec::new();
     }
-    for emoji in &st.emoji_recents {
-        if matches_query(emoji, "recent", query) && !result.contains(emoji) {
-            result.push(emoji.clone());
-        }
+    let recent_rank = |emoji: &str| {
+        recents.iter().position(|r| r == emoji).unwrap_or(usize::MAX)
+    };
+    let mut scored: Vec<(u8, usize, String)> = entries()
+        .iter()
+        .filter_map(|e| {
+            entry_score(e, &q).map(|s| {
+                let emoji = if e.cat == "gesture" {
+                    with_tone(&e.emoji, tone)
+                } else {
+                    e.emoji.clone()
+                };
+                (s, recent_rank(&e.emoji), emoji)
+            })
+        })
+        .collect();
+    // сначала релевантность, внутри группы — недавние раньше (sort стабилен)
+    scored.sort_by_key(|(s, r, _)| (*s, *r));
+    scored.into_iter().map(|(_, _, e)| e).collect()
+}
+
+/// провайдер лаунчера: `emo кот` или `:кот` — эмодзи по тому же поиску, Enter вставляет.
+/// префикс обязателен (как emo у Noctalia), иначе список приложений забился бы смайлами.
+pub struct EmojiProvider;
+
+fn cat_title(cat: &str) -> (&'static str, &'static str) {
+    match cat {
+        "smile" => ("смайлы", "smileys"),
+        "gesture" => ("жесты", "gestures"),
+        "nature" => ("природа", "nature"),
+        "food" => ("еда", "food"),
+        "travel" => ("путешествия", "travel"),
+        "objects" => ("предметы", "objects"),
+        _ => ("символы", "symbols"),
     }
-    result
+}
+
+impl kurai_launch::Provider for EmojiProvider {
+    fn id(&self) -> &'static str {
+        "emoji"
+    }
+
+    fn answer(&mut self, query: &str) -> Vec<kurai_launch::Item> {
+        let q = query.trim();
+        let rest = q
+            .strip_prefix("emo ")
+            .or_else(|| q.strip_prefix("emo:"))
+            .or_else(|| q.strip_prefix(':'))
+            .map(str::trim)
+            .filter(|s| !s.is_empty());
+        let Some(rest) = rest else { return Vec::new() };
+        search_entries(rest, 0, &[])
+            .into_iter()
+            .take(24)
+            .filter_map(|emoji| {
+                let e = entries().iter().find(|e| e.emoji == emoji)?;
+                let mut title = e.name.clone();
+                if let Some(c) = title.get_mut(0..1) {
+                    c.make_ascii_uppercase();
+                }
+                let (ru, en) = cat_title(e.cat);
+                Some(kurai_launch::Item::new(
+                    format!("emoji:{emoji}"),
+                    title,
+                    crate::i18n::select(ru, en).to_string(),
+                    kurai_launch::Icon::Glyph(emoji.clone()),
+                    kurai_launch::Action::Copy(emoji),
+                ))
+            })
+            .collect()
+    }
 }
 
 pub fn load_recents() -> Vec<String> {
@@ -306,30 +398,32 @@ pub fn draw(ui: &mut Ui, st: &State, b: R) {
         items = if st.emoji_cat == "recent" {
             st.emoji_recents.clone()
         } else {
-            list(&st.emoji_cat)
-                .iter()
-                .map(|e| with_tone(e, st.set.emoji_tone))
-                .collect()
+            cat_items(st, &st.emoji_cat)
         };
     }
 
     let grid = R::new(b.x, grid_y, b.w, b.bottom() - grid_y);
-    let cols = 8;
-    let cell_w = grid.w / cols;
+    let cols = 8usize;
+    let cell_w = grid.w / cols as i32;
     let cell_h = 38;
-    for (i, emoji) in items.iter().enumerate() {
-        let row = i as i32 / cols;
-        let col = i as i32 % cols;
+    // окно сетки следует за клавиатурным выделением постранично (по rows_visible строк)
+    let rows_visible = ((grid.h / cell_h).max(1)) as usize;
+    let sel = st.emoji_sel.min(items.len().saturating_sub(1));
+    let start_row = (sel / cols / rows_visible) * rows_visible;
+    for (i, emoji) in items.iter().enumerate().skip(start_row * cols) {
+        let row = (i / cols - start_row) as i32;
+        let col = (i % cols) as i32;
         if grid.y + row * cell_h >= grid.bottom() {
             break;
         }
         let r = R::new(grid.x + col * cell_w, grid.y + row * cell_h, cell_w, cell_h);
-        if ui.hover(r) {
+        if i == sel || ui.hover(r) {
             ui.cv.pxbox(r, &BoxStyle::new(t.surface_hi, t.red));
         }
         ui.text_center(crate::font::px(20), r, emoji, t.text);
         ui.zone(r, Act::EmojiPick(emoji.clone()), Cur::Pointer);
     }
+
     if items.is_empty() {
         ui.text_center(
             PX,
@@ -378,17 +472,15 @@ fn draw_tones(ui: &mut Ui, st: &State, x: i32, y: i32) {
     }
 }
 
-/// первый видимый эмодзи: результат поиска, иначе недавние/текущая категория
-fn first_visible(st: &State) -> Option<String> {
+/// видимый сейчас список: результаты поиска, иначе недавние/текущая категория
+pub fn visible_items(st: &State) -> Vec<String> {
     if !st.emoji_query.text.trim().is_empty() {
-        return search_results(st, &st.emoji_query.text).into_iter().next();
+        return search_results(st, &st.emoji_query.text);
     }
     if st.emoji_cat == "recent" {
-        return st.emoji_recents.first().cloned();
+        return st.emoji_recents.clone();
     }
-    list(&st.emoji_cat)
-        .first()
-        .map(|e| with_tone(e, st.set.emoji_tone))
+    cat_items(st, &st.emoji_cat)
 }
 
 impl App {
@@ -396,19 +488,57 @@ impl App {
         if !self.st.popup_is("emoji") || self.st.field_focus != Some("emoji_search") {
             return false;
         }
+        const COLS: usize = 8;
         match e.keysym {
             Keysym::Escape => focus_search(self, false),
             Keysym::Return | Keysym::KP_Enter => {
-                if let Some(emoji) = first_visible(&self.st) {
+                let items = visible_items(&self.st);
+                let sel = self.st.emoji_sel.min(items.len().saturating_sub(1));
+                if let Some(emoji) = items.get(sel) {
+                    let emoji = emoji.clone();
                     // как клик: закрыть пикер (фокус назад программе), потом вставить
                     self.close_popup_now();
                     crate::emoji::pick(&mut self.st, &emoji);
                     return true;
                 }
             }
+            // навигация сетки стрелками (как в лаунчерах Noctalia/Dux)
+            Keysym::Left | Keysym::Right | Keysym::Up | Keysym::Down | Keysym::Home | Keysym::End
+            | Keysym::Page_Up | Keysym::Page_Down => {
+                let len = visible_items(&self.st).len();
+                if len > 0 {
+                    let s = self.st.emoji_sel.min(len - 1);
+                    self.st.emoji_sel = match e.keysym {
+                        Keysym::Left => s.saturating_sub(1),
+                        Keysym::Right => (s + 1).min(len - 1),
+                        Keysym::Up => s.saturating_sub(COLS),
+                        Keysym::Down => (s + COLS).min(len - 1),
+                        Keysym::Home => 0,
+                        Keysym::End => len - 1,
+                        Keysym::Page_Up => s.saturating_sub(COLS * 8),
+                        _ => (s + COLS * 8).min(len - 1),
+                    };
+                }
+            }
+            Keysym::Tab | Keysym::ISO_Left_Tab => {
+                let idx = CATS
+                    .iter()
+                    .position(|(id, _)| *id == self.st.emoji_cat)
+                    .unwrap_or(0);
+                let next = if e.keysym == Keysym::Tab {
+                    (idx + 1) % CATS.len()
+                } else {
+                    (idx + CATS.len() - 1) % CATS.len()
+                };
+                self.st.emoji_cat = CATS[next].0.to_string();
+                self.st.emoji_query.clear();
+                self.st.emoji_sel = 0;
+            }
             _ => {
                 let mods = self.mods;
                 App::edit_field(&mut self.st.emoji_query, e, &mods);
+                // запрос изменился — выделение обратно на первый результат
+                self.st.emoji_sel = 0;
             }
         }
         self.dirty(&SKind::Popup);
@@ -463,18 +593,40 @@ mod tests {
     use super::*;
 
     #[test]
-    fn tones_are_added_to_gestures_only() {
+    fn tones_are_added_to_single_scalars_only() {
+        // вызывающие места вешают тон только на категорию gesture; сама функция
+        // дополнительно страхует от кластеров (ZWJ/флаги), которые тон ломает
         assert_eq!(with_tone("✋️", 3), "✋🏽");
         assert_eq!(with_tone("👍", 5), "👍🏿");
-        assert_eq!(with_tone("😀", 3), "😀");
+        assert_eq!(with_tone("👨‍💻", 3), "👨‍💻");
+        assert_eq!(with_tone("🇷🇺", 3), "🇷🇺");
         assert_eq!(with_tone("👋", 0), "👋");
     }
 
+    fn score(emoji: &str, q: &str) -> Option<u8> {
+        let e = entries().iter().find(|e| e.emoji == emoji)?;
+        entry_score(e, q)
+    }
+
     #[test]
-    fn search_matches_glyph_alias_and_category() {
-        assert!(matches_query("🐱", "nature", "КОШ"));
-        assert!(matches_query("❤️", "symbols", "love"));
-        assert!(matches_query("😃", "smile", "лица"));
-        assert!(!matches_query("🐱", "nature", "coffee"));
+    fn search_matches_name_keywords_ru_and_codepoint() {
+        assert!(score("🐱", "кош").is_some()); // русский алиас
+        assert!(score("🐱", "cat").is_some()); // имя CLDR
+        assert!(score("😃", "лица").is_some()); // категория по-русски
+        assert!(score("🐱", "1f431").is_some()); // кодпоинт
+        assert_eq!(score("🐱", "coffee"), None);
+        // начало слова в имени CLDR — высшая релевантность после точного глифа
+        assert_eq!(score("🐱", "cat"), Some(1));
+        assert_eq!(score("🐱", "🐱"), Some(0));
+    }
+
+    #[test]
+    fn dataset_is_populated() {
+        assert!(entries().len() > 1500);
+        assert!(cat_items_counts("smile") > 100);
+    }
+
+    fn cat_items_counts(cat: &str) -> usize {
+        entries().iter().filter(|e| e.cat == cat).count()
     }
 }

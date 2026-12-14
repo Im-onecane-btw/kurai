@@ -413,6 +413,8 @@ pub struct State {
     pub emoji_cat: String,
     pub emoji_recents: Vec<String>,
     pub emoji_query: Field,
+    /// выбранная клавиатурой ячейка сетки (стрелки + Enter), индекс в видимом списке
+    pub emoji_sel: usize,
     pub emoji_search_armed: bool,
     pub blink: bool,
     pub wall: Option<std::rc::Rc<crate::gfx::Img>>,
@@ -715,6 +717,7 @@ impl State {
             emoji_cat: "smile".into(),
             emoji_recents: crate::emoji::load_recents(),
             emoji_query: Field::default(),
+            emoji_sel: 0,
             emoji_search_armed: false,
             blink: true,
             wall: None,

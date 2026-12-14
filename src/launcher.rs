@@ -670,6 +670,8 @@ impl App {
                     (p, es, exec::default_terminal())
                 }
             };
+            let mut providers = providers;
+            providers.insert(0, Box::new(crate::emoji::EmojiProvider));
             let mut engine = Engine::new(providers, 50);
             engine.set_history(kurai_launch::base::history::History::open());
             let tx = std::sync::Mutex::new(self.tx.clone());
@@ -880,6 +882,17 @@ impl App {
                 self.launcher_leave(0);
             }
             return;
+        }
+        // эмодзи: закрыть лаунчер и вставить как пикер (с учётом copy/paste и недавних)
+        if let Some(r) = self.st.launch.rows.get(i) {
+            if r.item.id.starts_with("emoji:") {
+                if let Action::Copy(t) = &r.item.action {
+                    let t = t.clone();
+                    self.launcher_leave(0);
+                    crate::emoji::pick(&mut self.st, &t);
+                    return;
+                }
+            }
         }
         let l = &mut self.st.launch;
         let Some(row) = l.rows.get_mut(i) else { return };
