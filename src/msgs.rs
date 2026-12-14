@@ -205,7 +205,22 @@ impl App {
             Msg::HidePicked(app) => self.hide_toggle(app),
             Msg::IconsRecolored => {
                 self.res.icons.drop_cache();
-                self.dirty_all();
+                // значки перекрашены на диске: перерисовать только то, что их рисует
+                self.dirty_where(|k| {
+                    matches!(
+                        k,
+                        SKind::Bar
+                            | SKind::Popup
+                            | SKind::Menu
+                            | SKind::Modal
+                            | SKind::Settings
+                            | SKind::Desk
+                            | SKind::Info
+                            | SKind::Widget(_)
+                            | SKind::EditBar
+                            | SKind::OvMedia
+                    )
+                });
             }
             Msg::DeskPasted(paths, dest, cut, cell) => self.desk_pasted(paths, dest, cut, cell),
             Msg::WallsListed(gen, dir, dirs, files, more) => {

@@ -24,9 +24,34 @@ impl App {
             self.res.wfonts = Fonts::with(&wf);
             self.res.wfont = wf;
         }
+        let old_t = self.st.t;
         self.st.t = Theme::new(s.accent_rgb(), s.tint, s.glass, s.lift, s.inner, s.light)
             .with_accent2(s.accent2_rgb())
             .apply();
+        // тема реально сменилась — перекрасить всё, что рисует состояние (кроме обоев)
+        let theme_changed = old_t.bg != self.st.t.bg
+            || old_t.panel != self.st.t.panel
+            || old_t.surface != self.st.t.surface
+            || old_t.surface_hi != self.st.t.surface_hi
+            || old_t.code_bg != self.st.t.code_bg
+            || old_t.border != self.st.t.border
+            || old_t.dim != self.st.t.dim
+            || old_t.red != self.st.t.red
+            || old_t.accent2 != self.st.t.accent2
+            || old_t.blood != self.st.t.blood
+            || old_t.glow != self.st.t.glow
+            || old_t.ember != self.st.t.ember
+            || old_t.selection != self.st.t.selection
+            || old_t.text != self.st.t.text
+            || old_t.text_dim != self.st.t.text_dim
+            || old_t.text_faint != self.st.t.text_faint
+            || old_t.on_accent != self.st.t.on_accent
+            || old_t.text_hi != self.st.t.text_hi
+            || old_t.shade != self.st.t.shade
+            || old_t.ok != self.st.t.ok
+            || old_t.warn != self.st.t.warn
+            || old_t.glass != self.st.t.glass
+            || old_t.light != self.st.t.light;
         kurai_px::gfx::set_reveal(kurai_px::gfx::Reveal::from_id(&s.reveal), s.reveal_grain);
         s.apply_design();
         // набор значков системы сменился — собрать заново
@@ -61,7 +86,9 @@ impl App {
         self.cursor_sync();
         self.peek_sync();
         self.polkit_agent_sync();
-        self.dirty_all();
+        if theme_changed {
+            self.dirty_all();
+        }
     }
 
     pub(crate) fn polkit_agent_sync(&mut self) {

@@ -57,6 +57,16 @@ impl App {
             self.wall_need();
             ids.retain(|i| self.surfs[i].kind != SKind::Wall);
         }
+        // кадр не изменился (ни одна поверхность не грязная, тема и размер те же) — композитору
+        // отдавать нечего: тот же хэш, что в прошлый flush()
+        let frame_hash = self.frame_hash();
+        if self.prev_frame_hash == Some(frame_hash) {
+            // кадр тот же, но настройки могли смениться без перерисовки, а ovmedia_sync/resize_popup
+            // выше могли поставить запросы в очередь — сохранить и отправить всё равно
+            self.save_settings_if_changed();
+            let _ = self.conn.flush();
+            return;
+        }
         for id in ids {
             self.draw(id);
         }
@@ -65,6 +75,9 @@ impl App {
                 self.draw_lock(i);
             }
         }
+        // хэш после рендера: draw() снял dirty и мог выставить frame_pending — следующий flush()
+        // с неизменным кадром совпадёт с ним сразу, без лишнего пустого прохода
+        self.prev_frame_hash = Some(self.frame_hash());
         self.save_settings_if_changed();
         let _ = self.conn.flush();
     }
@@ -468,6 +481,46 @@ fn frame_hash(px: &[u32], dims: [i32; 4]) -> u64 {
         eat(*c as u64);
     }
     h | 1
+}
+
+impl App {
+    /// отпечаток всего кадра: грязные поверхности, их размеры и тема. Совпал с прошлым flush() —
+    /// рендерить нечего, композитору кадр не отдаём
+    fn frame_hash(&self) -> u64 {
+        let mut h = kurai_px::FNV0;
+        let mut eat = |v: u64| h = (h ^ v).wrapping_mul(0x0000_0100_0000_01b3);
+        let t = &self.st.t;
+        for c in [
+            t.bg, t.panel, t.surface, t.surface_hi, t.code_bg, t.border, t.dim, t.red, t.accent2,
+            t.blood, t.glow, t.ember, t.selection, t.text, t.text_dim, t.text_faint, t.on_accent,
+            t.text_hi, t.shade, t.ok, t.warn,
+        ] {
+            eat(c.0 as u64);
+        }
+        eat(t.glass.to_bits() as u64);
+        eat(t.light as u64);
+        // что под полноэкранным окном, в ids не попадает: выход из игры/peek/обзор меняют состав
+        // кадра без смены dirty — хэш обязан это увидеть
+        eat(self.st.game.fullscreen as u64);
+        eat(self.st.peek.on as u64);
+        eat(self.st.wm.overview as u64);
+        eat(self.st.wall_parked as u64);
+        for s in self.surfs.values() {
+            eat(s.dirty as u64);
+            eat(s.w as u32 as u64);
+            eat(s.h as u32 as u64);
+            eat(s.configured as u64);
+            eat(s.closing as u64);
+            // грязная, но ждёт frame-колбэк: хэш обязан измениться, когда колбэк придёт
+            eat(s.frame_pending as u64);
+        }
+        for l in &self.lock_surfs {
+            eat(l.dirty as u64);
+            eat(l.w as u32 as u64);
+            eat(l.h as u32 as u64);
+        }
+        h | 1
+    }
 }
 
 pub fn reveal_of(st: &State, s: &Surf, dur_ms: f32) -> (f32, bool) {
