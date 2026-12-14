@@ -96,6 +96,12 @@ impl App {
                 }
                 self.cursor_now = None;
                 self.ptr = Some((sid, x, y));
+                if self.surf_kind(sid) == Some(SKind::Popup) {
+                    let search = self
+                        .zone_at(sid, x, y)
+                        .is_some_and(|z| z.act == crate::ui::Act::EmojiSearch);
+                    crate::emoji::arm_search(self, search);
+                }
                 let c = self
                     .zone_at(sid, x, y)
                     .map(|z| z.cur)
@@ -107,6 +113,9 @@ impl App {
                 }
             }
             PointerEventKind::Leave { .. } => {
+                if self.surf_kind(sid) == Some(SKind::Popup) {
+                    crate::emoji::arm_search(self, false);
+                }
                 if self.st.tip.is_some() && self.surf_kind(sid) == Some(SKind::Bar) {
                     self.privacy_tip_close();
                 }
@@ -153,6 +162,12 @@ impl App {
                     return;
                 }
                 let after = self.zone_at(sid, x, y);
+                if self.surf_kind(sid) == Some(SKind::Popup) {
+                    let search = after
+                        .as_ref()
+                        .is_some_and(|z| z.act == crate::ui::Act::EmojiSearch);
+                    crate::emoji::arm_search(self, search);
+                }
                 match after.as_ref().map(|z| (&z.act, z.r)) {
                     Some((Act::Privacy(k), r)) => self.privacy_tip(k, sid, r),
                     _ if self.st.tip.is_some() => self.privacy_tip_close(),

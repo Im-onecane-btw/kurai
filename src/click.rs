@@ -67,6 +67,10 @@ impl App {
             }
             _ => {}
         }
+        if a == Act::EmojiSearch {
+            crate::emoji::focus_search(self, true);
+            return;
+        }
         if a == Act::HidePick {
             self.close_popup();
             return self.hide_pick();
@@ -117,8 +121,40 @@ impl App {
             return;
         }
         match a {
+            Act::EmojiCat(cat) => {
+                self.st.emoji_cat = cat.to_string();
+                self.st.emoji_query.clear();
+                crate::emoji::focus_search(self, false);
+                return;
+            }
+            Act::EmojiMode => {
+                self.st.set.emoji_action = if self.st.set.emoji_action == "copy" {
+                    "paste"
+                } else {
+                    "copy"
+                }
+                .into();
+                self.settings_changed();
+                return;
+            }
+            Act::EmojiTone(tone) => {
+                self.st.set.emoji_tone = tone.min(5);
+                self.settings_changed();
+                return;
+            }
+            Act::EmojiPick(emoji) => {
+                if self.st.field_focus == Some("emoji_search") {
+                    self.close_popup_now();
+                }
+                crate::emoji::pick(&mut self.st, emoji.as_str());
+                return;
+            }
             Act::Block => {
-                if self.st.field_focus.is_some() && kind != Some(SKind::Modal) {
+                if self.st.popup_is("emoji")
+                    && self.st.field_focus == Some("emoji_search")
+                {
+                    crate::emoji::focus_search(self, false);
+                } else if self.st.field_focus.is_some() && kind != Some(SKind::Modal) {
                     self.st.field_focus = None;
                 }
             }

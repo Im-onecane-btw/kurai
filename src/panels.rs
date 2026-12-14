@@ -201,6 +201,11 @@ impl App {
             return;
         }
         self.close_modal();
+        if kind == "emoji" {
+            self.st.emoji_query.clear();
+            self.st.field_focus = None;
+            self.st.emoji_search_armed = false;
+        }
         self.st.popup = Some(Popup {
             kind,
             out: out.into(),
@@ -281,6 +286,9 @@ impl App {
     fn popup_layer(&self, kind: &str) -> (Layer, KeyboardInteractivity) {
         if kind == "calc" {
             (Layer::Overlay, KeyboardInteractivity::Exclusive)
+        } else if kind == "emoji" && self.st.field_focus != Some("emoji_search") {
+            // Keep focus in the app being typed into; emoji selection pastes via wtype.
+            (self.bar_layer(), KeyboardInteractivity::None)
         } else {
             (self.bar_layer(), KeyboardInteractivity::OnDemand)
         }

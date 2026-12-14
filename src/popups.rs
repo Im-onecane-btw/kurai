@@ -28,6 +28,7 @@ pub const KINDS: &[&str] = &[
     "clock",
     "hidden",
     "jobs",
+    "emoji",
 ];
 
 impl State {
@@ -87,6 +88,7 @@ fn base_size(kind: &str, st: &State) -> (i32, i32) {
             )
         }
         "jobs" => crate::jobs::popup_size(st),
+        "emoji" => (420, 430),
         "tray" => (
             300,
             66 + tray_items(st)
@@ -140,6 +142,7 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
         "fan" => crate::fan::draw(ui, st, body),
         "hidden" => crate::hide::draw(ui, st, body),
         "jobs" => crate::jobs::draw(ui, st, body),
+        "emoji" => crate::emoji::draw(ui, st, body),
         _ => {}
     }
     crate::dropdown::draw(ui, st, &crate::app::SKind::Popup, w, h);
@@ -1709,7 +1712,7 @@ impl App {
         if self.st.drop.is_some() && e.keysym == Keysym::Escape {
             return self.drop_close();
         }
-        if self.wh_key(e) || self.calc_key_event(e) || self.watch_key_event(e) {
+        if self.emoji_key(e) || self.wh_key(e) || self.calc_key_event(e) || self.watch_key_event(e) {
             return;
         }
         if self.st.field_focus == Some("wifi") {

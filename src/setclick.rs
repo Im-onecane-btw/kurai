@@ -373,6 +373,11 @@ impl App {
                 *s.side_mut(*si) = [d.bar_left, d.bar_center, d.bar_right][*si].clone();
                 self.settings_changed();
             }
+            Act::BarPreset(preset) => {
+                if crate::bar::apply_preset(s, preset) {
+                    self.settings_changed();
+                }
+            }
             Act::SWidgetSel(id) => self.st.sel_widget = *id,
             Act::SWidgetAdd(k) => {
                 // часы за объектом — одни: вторые не добавляются, выбираются первые (и включаются)

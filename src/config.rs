@@ -19,6 +19,8 @@ pub struct Widget {
     pub id: u32,
     /// clock | graph | net | media | cal | note
     pub kind: String,
+    /// pixel | thin | regular | bold — начертание часов рабочего стола
+    pub clock_weight: String,
     pub on: bool,
     pub x: i32,
     pub y: i32,
@@ -36,6 +38,8 @@ pub struct Widget {
     pub opacity: u8,
     /// подложка-панель или прямо по обоям
     pub frame: bool,
+    /// подложка: pixel | soft
+    pub frame_shape: String,
     /// тень под пиксельной подложкой
     pub shadow: bool,
     pub label: bool,
@@ -58,6 +62,7 @@ impl Default for Widget {
         Widget {
             id: 0,
             kind: "clock".into(),
+            clock_weight: "pixel".into(),
             on: true,
             x: -1,
             y: -1,
@@ -68,6 +73,7 @@ impl Default for Widget {
             color: "accent".into(),
             opacity: 100,
             frame: true,
+            frame_shape: "pixel".into(),
             shadow: true,
             label: true,
             seconds: true,
@@ -331,6 +337,10 @@ pub struct Settings {
     pub bar_center_align: String,
     /// край экрана с баром: "top" или "bottom"
     pub bar_pos: String,
+    /// emoji selection: paste into the focused app or copy to clipboard only
+    pub emoji_action: String,
+    /// emoji modifier tone: 0 is default, 1..=5 are Fitzpatrick tones
+    pub emoji_tone: u8,
     /// бар островком посередине верхнего края (island.rs): узкий, раздвигается на события,
     /// по щелчку раскрывается вниз плитками
     pub bar_island: bool,
@@ -556,6 +566,7 @@ fn group(m: &str) -> i32 {
 
 pub const ALL_MODULES: &[(&str, &str)] = &[
     ("launcher", "лаунчер"),
+    ("emoji", "эмодзи"),
     ("workspaces", "столы"),
     ("tasks", "окна"),
     ("media", "музыка"),
@@ -755,6 +766,8 @@ impl Default for Settings {
             bar_radius: 0,
             bar_center_align: "center".into(),
             bar_pos: "top".into(),
+            emoji_action: "paste".into(),
+            emoji_tone: 0,
             bar_island: true,
             island_hang: true,
             island_mods: v(&[
@@ -980,12 +993,24 @@ impl Settings {
         }
         self.widgets
             .retain(|w| crate::widgets::KINDS.iter().any(|(k, _)| *k == w.kind));
+        for w in &mut self.widgets {
+            if !crate::widgets::CLOCK_WEIGHTS
+                .iter()
+                .any(|(id, _)| *id == w.clock_weight)
+            {
+                w.clock_weight = "pixel".into();
+            }
+        }
         if self.bar_center_align != "after-left" {
             self.bar_center_align = "center".into();
         }
         if self.bar_pos != "bottom" {
             self.bar_pos = "top".into();
         }
+        if self.emoji_action != "copy" {
+            self.emoji_action = "paste".into();
+        }
+        self.emoji_tone = self.emoji_tone.min(5);
         crate::island::validate(self);
         if !matches!(self.bar_hide.as_str(), "smart" | "always") {
             self.bar_hide = "never".into();

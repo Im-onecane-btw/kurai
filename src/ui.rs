@@ -22,6 +22,12 @@ pub enum Act {
     Tray(String),
     Kb,
     Popup(&'static str),
+    /// Android-like emoji picker: category and individual emoji
+    EmojiCat(&'static str),
+    EmojiPick(String),
+    EmojiSearch,
+    EmojiMode,
+    EmojiTone(u8),
     // питание
     PowerDo(usize),
     /// лаунчер: строка списка и сам список (колесо)
@@ -126,6 +132,7 @@ pub enum Act {
     /// закрыть окошко
     SModHide(String),
     SModGear(String),
+    BarPreset(&'static str),
     SBarReset(usize),
     SBarAdd(usize),
     SBarClose,

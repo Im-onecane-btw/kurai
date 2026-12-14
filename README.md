@@ -49,7 +49,8 @@ needed to build Kurai’s optional graphical authentication agent. Without them,
 the shell still builds; the installer prints a notice and skips that helper.
 
 Run `./install.sh --help` to see module and installation options. `--all`
-enables every optional module; running `./install.sh` builds the core only.
+enables every optional module exposed by the installer; running
+`./install.sh` builds the core only.
 
 ## Modules
 
@@ -73,8 +74,12 @@ kurai design material
 ```
 
 Pixel is the default, with crisp corners and firm shadows. Material uses softer
-surfaces and rounded shapes. The bar can run as a full-width panel or as
-separate, event-driven islands; tune its modules and behavior in settings.
+surfaces and rounded shapes. The bar can run as a full-width panel or as separate, event-driven islands.
+Choose a compact, pill, or system-monitor layout, then customize it: drag
+modules between the left, center, and right sections; hide or remove modules;
+and open a module's own settings. The bar controls include width, floating
+margin, corner radius, edge, center alignment, module spacing, auto-hide,
+fullscreen reveal, and the quick-control tiles.
 
 Kurai can generate the `kurai-icons` theme in several sizes from the active
 accent, which can follow the wallpaper palette. The generated theme inherits
@@ -87,7 +92,13 @@ and Polkit development files are present.
 ## Configure
 
 Open shell settings with the configured shortcut, or edit the JSON file at
-`~/.config/kurai/settings.json`. The CLI can inspect and change settings too:
+`~/.config/kurai/settings.json`. Settings are applied immediately and grouped
+into **Appearance**, **Desktop**, **Panels**, **Tools**, and **System**. Use the
+sidebar search to find a setting by feature or keyword; press Enter to open the
+first match. Bar layout and appearance live under **Panels → Bar**, while
+module-specific options are available from the gear button beside each module.
+Widgets, dock, notifications, and system tools have their own focused pages.
+The CLI can inspect and change settings too:
 
 ```sh
 kurai config list
@@ -102,6 +113,27 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("kurai")
 end)
 ```
+
+The emoji picker can be toggled with `kurai msg emoji`. To bind the default
+shortcut **Super+Ю**, add the matching compositor binding:
+
+```kdl
+// niri: inside binds { ... }
+Mod+Cyrillic_yu { spawn "kurai" "msg" "emoji"; }
+```
+
+```ini
+# Hyprland
+bind = SUPER, Cyrillic_yu, exec, kurai msg emoji
+```
+
+Opening the picker leaves keyboard focus in the previously focused app. Choosing
+an emoji copies it and uses `wtype` to paste there; without `wtype`, it is copied
+to the clipboard only. The picker can switch to copy-only mode, filter by emoji
+name or glyph, and apply skin tones to hand gestures. Using search focuses its
+field; choosing a search result closes the picker, while regular selections
+leave it open for repeated use. Clicking outside or pressing the shortcut again
+closes it.
 
 Use `kurai help` for shell commands and `kurai help msg` for commands sent to a
 running shell.

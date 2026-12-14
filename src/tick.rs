@@ -142,12 +142,20 @@ impl App {
             self.st.sys.want_gpu = self.st.sys.has_gpu && self.uses("gpu") && !hidden;
             // опрос датчиков — только если их реально видно (бар/островок/попап/настройки):
             // иначе каждую секунду читаем /proc впустую и не даём процессу уснуть
+            let sys_mods = ["cpu", "ram", "temp", "gpu", "disk", "netspeed", "bat"];
+            let bar_sys = sys_mods.iter().any(|m| {
+                self.st.set.on_bar(m) && !self.st.set.bar_hidden.iter().any(|hidden| hidden == m)
+            });
+            let island_sys = crate::island::shows_sys(&self.st)
+                || sys_mods
+                    .iter()
+                    .any(|m| self.st.set.island_mods.iter().any(|x| x == m));
+            let active_sys = bar_sys || island_sys;
             let want_sys = self.st.settings_shown
                 || self.st.popup_is("sys")
-                || crate::island::shows_sys(&self.st)
-                || ["cpu", "ram", "temp", "gpu", "disk", "netspeed"]
-                    .iter()
-                    .any(|m| self.st.set.on_bar(m) || self.st.set.island_mods.iter().any(|x| x.as_str() == *m));
+                || island_sys
+                || bar_sys
+                || sys_mods.iter().any(|m| self.uses(m));
             if want_sys {
                 self.st.sys.sample();
             }
@@ -182,29 +190,40 @@ impl App {
                 self.dirty(&SKind::OvMedia);
             }
             let lt = local_now();
-            let sec_needed =
-                self.st.set.clock_seconds
-                    || self
-                        .st
-                        .set
-                        .widgets
-                        .iter()
-                        .any(|w| w.on && w.kind == "wallclock" && w.seconds)
-                    || self.st.set.widgets.iter().any(|w| {
-                        w.on && (w.kind == "clock" || w.kind == "graph" || w.kind == "net")
-                    });
-            if sec_needed || lt.min != self.last_min {
+            let second_widgets: Vec<u32> = self
+                .st
+                .set
+                .widgets
+                .iter()
+                .filter(|w| {
+                    w.on && ((matches!(w.kind.as_str(), "clock" | "wallclock") && w.seconds)
+                        || matches!(w.kind.as_str(), "graph" | "net"))
+                })
+                .map(|w| w.id)
+                .collect();
+            let sec_needed = self.st.set.clock_seconds || !second_widgets.is_empty();
+            let minute_changed = lt.min != self.last_min;
+            if sec_needed || minute_changed {
                 self.last_min = lt.min;
-                self.dirty_where(|k| {
-                    matches!(
-                        k,
-                        SKind::Bar | SKind::Widget(_) | SKind::Popup | SKind::WallClock
-                    )
+                let bar_seconds = self.st.set.clock_seconds;
+                let bar_media = self.st.set.on_bar("media") && self.st.media.playing();
+                let wallclock_seconds = self
+                    .st
+                    .set
+                    .widgets
+                    .iter()
+                    .any(|w| w.on && w.kind == "wallclock" && w.seconds);
+                self.dirty_where(|k| match k {
+                    SKind::Bar => minute_changed || bar_seconds || active_sys || bar_media,
+                    SKind::Widget(id) => minute_changed || second_widgets.contains(id),
+                    SKind::Popup => true,
+                    SKind::WallClock => minute_changed || wallclock_seconds,
+                    _ => false,
                 });
                 for l in self.lock_surfs.iter_mut() {
                     l.dirty = true;
                 }
-            } else {
+            } else if active_sys || (self.st.set.on_bar("media") && self.st.media.playing()) {
                 self.dirty(&SKind::Bar);
             }
             self.check_settings_file();

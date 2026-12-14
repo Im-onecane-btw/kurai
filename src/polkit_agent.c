@@ -198,15 +198,18 @@ static void show_auth(KuraiAgent *a, const gchar *message) {
     GtkWidget *box, *tag, *buttons, *cancel;
     a->window = gtk_window_new(GTK_WINDOW_TOPLEVEL);
     gtk_window_set_title(GTK_WINDOW(a->window), "Kurai Authentication");
-    gtk_window_set_default_size(GTK_WINDOW(a->window), 350, 0);
+    gtk_window_set_default_size(GTK_WINDOW(a->window), 420, 0);
     gtk_window_set_resizable(GTK_WINDOW(a->window), FALSE);
     gtk_window_set_modal(GTK_WINDOW(a->window), TRUE);
     gtk_window_set_keep_above(GTK_WINDOW(a->window), TRUE);
+    gtk_window_set_skip_taskbar_hint(GTK_WINDOW(a->window), TRUE);
     gtk_window_set_position(GTK_WINDOW(a->window), GTK_WIN_POS_CENTER_ALWAYS);
-    gtk_container_set_border_width(GTK_CONTAINER(a->window), 12);
-    box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
+    gtk_container_set_border_width(GTK_CONTAINER(a->window), 16);
+    gtk_widget_set_name(a->window, "kurai-auth");
+    box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
     gtk_container_add(GTK_CONTAINER(a->window), box);
-    tag = gtk_label_new("KURAI / AUTH");
+    tag = gtk_label_new("KURAI // AUTH");
+    gtk_widget_set_name(tag, "kurai-tag");
     gtk_widget_set_halign(tag, GTK_ALIGN_START);
     gtk_box_pack_start(GTK_BOX(box), tag, FALSE, FALSE, 0);
     a->message = gtk_label_new(message && *message ? message : "Authentication is required for this action.");
@@ -235,6 +238,7 @@ static void show_auth(KuraiAgent *a, const gchar *message) {
     gtk_box_pack_start(GTK_BOX(box), buttons, FALSE, FALSE, 4);
     cancel = gtk_button_new_with_label("Cancel");
     a->submit = gtk_button_new_with_label("Authenticate");
+    gtk_style_context_add_class(gtk_widget_get_style_context(a->submit), "suggested-action");
     gtk_container_add(GTK_CONTAINER(buttons), cancel);
     gtk_container_add(GTK_CONTAINER(buttons), a->submit);
     gtk_widget_set_sensitive(a->submit, FALSE);
@@ -288,7 +292,16 @@ int main(int argc, char **argv) {
     GtkCssProvider *css = gtk_css_provider_new();
     gchar *accent = theme_accent();
     gchar *font = theme_font();
-    gchar *style = g_strdup_printf("window { background: #101010; color: #eee8e0; border: 2px solid %s; border-radius: 0; } label { color: #eee8e0; font-family: \"%s\"; font-size: 12px; } entry { background: #080808; color: #fff; border: 2px solid #716866; border-radius: 0; padding: 5px; font-family: \"%s\"; } entry:focus { border-color: %s; outline-color: %s; outline-style: solid; outline-width: 1px; box-shadow: none; } button { background: #261b1b; background-image: none; color: #fff; border: 2px solid %s; border-radius: 0; padding: 4px 8px; font-family: \"%s\"; box-shadow: none; } button:focus { background-image: none; border-color: %s; outline-color: %s; outline-style: solid; outline-width: 1px; box-shadow: none; } button:hover { background: %s; background-image: none; }", accent, font, font, accent, accent, accent, font, accent, accent, accent);
+    gchar *style = g_strdup_printf(
+        "window#kurai-auth { background: #101010; color: #eee8e0; border: 2px solid %s; border-radius: 0; } "
+        "label { color: #eee8e0; font-family: \"%s\"; font-size: 12px; } "
+        "label#kurai-tag { color: %s; font-size: 11px; font-weight: bold; } "
+        "entry { min-height: 28px; background: #080808; color: #fff; border: 2px solid #716866; border-radius: 0; padding: 5px 7px; font-family: \"%s\"; box-shadow: none; } "
+        "entry:focus { border-color: %s; outline-color: %s; outline-style: solid; outline-width: 1px; box-shadow: none; } "
+        "button { background: #261b1b; background-image: none; color: #fff; border: 2px solid #716866; border-radius: 0; padding: 5px 10px; font-family: \"%s\"; box-shadow: none; } "
+        "button:focus, button:hover { border-color: %s; background: #321e20; background-image: none; outline: none; box-shadow: none; } "
+        "button.suggested-action { background: %s; border-color: %s; color: #fff; }",
+        accent, font, accent, font, accent, accent, font, accent, accent, accent);
     gtk_css_provider_load_from_data(css, style, -1, NULL);
     g_free(style); g_free(font); g_free(accent);
     gtk_style_context_add_provider_for_screen(gdk_screen_get_default(), GTK_STYLE_PROVIDER(css), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);

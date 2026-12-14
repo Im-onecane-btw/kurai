@@ -411,6 +411,11 @@ pub struct State {
     /// спойлеры истории уведомлений: id → (открыт ли, с какой доли и когда сменилось)
     pub spoilers: std::cell::RefCell<HashMap<u32, (bool, f32, Instant)>>,
     pub cal_month: i32,
+    /// встроенный пикер эмодзи: категория и недавно выбранные
+    pub emoji_cat: String,
+    pub emoji_recents: Vec<String>,
+    pub emoji_query: Field,
+    pub emoji_search_armed: bool,
     pub blink: bool,
     pub wall: Option<std::rc::Rc<crate::gfx::Img>>,
     /// в wall лежит уменьшенная копия (wall_park): полная уже у niri
@@ -724,6 +729,10 @@ impl State {
             lock_at: None,
             spoilers: Default::default(),
             cal_month: 0,
+            emoji_cat: "smile".into(),
+            emoji_recents: crate::emoji::load_recents(),
+            emoji_query: Field::default(),
+            emoji_search_armed: false,
             blink: true,
             wall: None,
             wall_parked: false,

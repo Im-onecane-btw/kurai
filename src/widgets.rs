@@ -6,7 +6,7 @@ use crate::app::{App, SKind, State};
 use crate::clock::{local_now, RU_DAY_FULL, RU_MON, RU_MON_NOM};
 use crate::config::Widget;
 use crate::font::{self, PX};
-use crate::gfx::{BoxStyle, C, R};
+use crate::gfx::{BoxStyle, RoundBox, C, R};
 use crate::menu::{MAct, MItem, MenuState};
 use crate::theme::{Theme, WHITE};
 use crate::ui::{Act, Cur, Tone, Ui};
@@ -43,6 +43,7 @@ pub const ANIMS: &[(&str, &str)] = &[
     ("none", "без анимации"),
 ];
 pub const SIZES: &[(&str, &str)] = &[("s", "маленький"), ("m", "средний"), ("l", "большой")];
+pub const FRAME_STYLES: &[(&str, &str)] = &[("pixel", "пиксельная"), ("soft", "мягкая")];
 /// у виджета музыки есть ещё квадратный: шириной с календарь и средние часы
 pub const MEDIA_SIZES: &[(&str, &str)] = &[
     ("s", "маленький"),
@@ -123,6 +124,16 @@ pub const CLOCK_STYLES: &[(&str, &str)] = &[
     ("day", "полоса дня"),
     ("wave", "волнистый"),
 ];
+pub const CLOCK_WEIGHTS: &[(&str, &str)] = &[
+    ("pixel", "пиксельный"),
+    ("thin", "тонкий"),
+    ("regular", "обычный"),
+    ("bold", "жирный"),
+];
+
+fn clock_face(size: u16, w: &Widget) -> crate::font::Face {
+    crate::font::clock(size, &w.clock_weight)
+}
 
 pub fn clock_style_of(w: &Widget) -> &str {
     clock_style(w)
@@ -176,8 +187,14 @@ fn date_line() -> String {
 
 /// размер часов по умолчанию (s | m | l), без поля под тень +4; растянутые — свой w×h
 pub fn clock_size(w: &Widget, f: &mut crate::font::Fonts) -> (i32, i32) {
+    let style = clock_style(w);
+    let seconds_header = if w.seconds && style != "digits" {
+        GAP + 16
+    } else {
+        0
+    };
     if w.w > 0 && w.h > 0 {
-        return (w.w.max(CLOCK_MIN.0), w.h.max(CLOCK_MIN.1));
+        return (w.w.max(CLOCK_MIN.0), w.h.max(CLOCK_MIN.1 + seconds_header));
     }
     let k = size_k(w);
     let pad = if w.frame { 16 } else { 4 };
@@ -187,9 +204,9 @@ pub fn clock_size(w: &Widget, f: &mut crate::font::Fonts) -> (i32, i32) {
     } else {
         0
     };
-    match clock_style(w) {
+    let (width, height) = match style {
         "stack" => {
-            let i = ink(f, font::px([64, 96, 128][k]), "00");
+            let i = ink(f, clock_face([64, 96, 128][k], w), "00");
             (i.3.max(dw) + 2 * pad, 2 * i.1 + GAP + date_h + 2 * pad)
         }
         "arc" => (ARC_D[k] + 2 * pad, ARC_D[k] + 2 * pad),
@@ -199,29 +216,36 @@ pub fn clock_size(w: &Widget, f: &mut crate::font::Fonts) -> (i32, i32) {
             ((17 * c - 2).max(dw) + 2 * pad, 5 * c - 2 + date_h + 2 * pad)
         }
         "day" => {
-            let i = ink(f, font::px([32, 48, 64][k]), "00:00");
+            let i = ink(f, clock_face([32, 48, 64][k], w), "00:00");
             (
                 [180, 240, 320][k].max(i.3) + 2 * pad,
                 i.1 + GAP + 8 + 6 + 16 + date_h + 2 * pad,
             )
         }
         _ => {
-            let i = ink(f, font::px([48, 64, 96][k]), "00:00");
+            let i = ink(f, clock_face([48, 64, 96][k], w), "00:00");
             let sec = if w.seconds { GAP + 4 } else { 0 };
             (i.3.max(dw) + 2 * pad, i.1 + sec + date_h + 2 * pad)
         }
-    }
+    };
+    (width, height + seconds_header)
 }
 
 /// меньше не сжимается: цифры ещё читаются
 pub const CLOCK_MIN: (i32, i32) = (96, 56);
 
 /// самый крупный пиксельный кегль (шаг 8 px), при котором s влезает в maxw×maxh
-fn fit_face(f: &mut crate::font::Fonts, s: &str, maxw: i32, maxh: i32) -> crate::font::Face {
-    let i = ink(f, font::px(16), s);
+fn fit_face(
+    f: &mut crate::font::Fonts,
+    s: &str,
+    maxw: i32,
+    maxh: i32,
+    w: &Widget,
+) -> crate::font::Face {
+    let i = ink(f, clock_face(16, w), s);
     let k = (maxw as f32 / i.3.max(1) as f32).min(maxh as f32 / i.1.max(1) as f32);
     let n = ((k * 16.0) as i32 / 8 * 8).clamp(16, 640);
-    font::px(n as u16)
+    clock_face(n as u16, w)
 }
 
 fn ink_center(ui: &mut Ui, face: crate::font::Face, cx: i32, y: i32, s: &str, c: C) -> i32 {
@@ -243,6 +267,17 @@ pub fn clock_fit(ui: &mut Ui, w: &Widget, r: R, c: C) {
     let date = w.date.then(date_line);
     let date_h = if date.is_some() { GAP + 12 } else { 0 };
     let style = clock_style(w);
+    let inner = if w.seconds && style != "digits" {
+        ui.text_right(
+            clock_face(16, w),
+            R::new(inner.x, inner.y, inner.w, 16),
+            &format!(":{:02}", tm.sec),
+            c,
+        );
+        R::new(inner.x, inner.y + GAP + 16, inner.w, inner.h - GAP - 16)
+    } else {
+        inner
+    };
     // блок часов (без даты): высота считается заранее — всё вместе ставится по середине
     let avail_h = inner.h - date_h;
     let cx = inner.x + inner.w / 2;
@@ -253,7 +288,7 @@ pub fn clock_fit(ui: &mut Ui, w: &Widget, r: R, c: C) {
     };
     match style {
         "stack" => {
-            let face = fit_face(ui.f, "00", inner.w, (avail_h - GAP) / 2);
+            let face = fit_face(ui.f, "00", inner.w, (avail_h - GAP) / 2, w);
             let h1 = ink(ui.f, face, "00").1;
             let y = inner.y + (avail_h - (2 * h1 + GAP)) / 2;
             ink_center(ui, face, cx, y, &hh, t.text);
@@ -329,7 +364,7 @@ pub fn clock_fit(ui: &mut Ui, w: &Widget, r: R, c: C) {
                         if on { c } else { t.border.fade(0.6) },
                     );
                 }
-                let face = fit_face(ui.f, &hm, d * 3 / 5, d / 4);
+                let face = fit_face(ui.f, &hm, d * 3 / 5, d / 4, w);
                 let th = ink(ui.f, face, &hm).1;
                 let ty = ccy - th / 2 - if w.date { 8 } else { 0 };
                 ink_center(ui, face, ccx, ty, &hm, t.text);
@@ -379,7 +414,7 @@ pub fn clock_fit(ui: &mut Ui, w: &Widget, r: R, c: C) {
                         c,
                     );
                 }
-                let face = fit_face(ui.f, "00", d / 2, d / 4);
+                let face = fit_face(ui.f, "00", d / 2, d / 4, w);
                 let h1 = ink(ui.f, face, &hh).1;
                 let total = h1 * 2 + 6;
                 ink_center(ui, face, ccx, ccy - total / 2, &hh, t.text);
@@ -394,7 +429,7 @@ pub fn clock_fit(ui: &mut Ui, w: &Widget, r: R, c: C) {
             }
         }
         "day" => {
-            let face = fit_face(ui.f, &hm, inner.w, avail_h - GAP - 8 - 6 - 16);
+            let face = fit_face(ui.f, &hm, inner.w, avail_h - GAP - 8 - 6 - 16, w);
             let th = ink(ui.f, face, &hm).1;
             let bh = th + GAP + 8 + 6 + 16;
             let y = inner.y + (avail_h - bh) / 2;
@@ -424,7 +459,7 @@ pub fn clock_fit(ui: &mut Ui, w: &Widget, r: R, c: C) {
         _ => {
             // цифры: «чч:мм», под ними — 12 клеток секунд по 5 с
             let sec_h = if w.seconds { GAP + 4 } else { 0 };
-            let face = fit_face(ui.f, &hm, inner.w, avail_h - sec_h);
+            let face = fit_face(ui.f, &hm, inner.w, avail_h - sec_h, w);
             let i = ink(ui.f, face, &hm);
             let y = inner.y + (avail_h - (i.1 + sec_h)) / 2;
             let mut x = cx - i.3 / 2 - i.2;
@@ -493,6 +528,7 @@ pub fn set_opt(w: &mut Widget, key: &str, val: &str) {
     match key {
         "source" => w.source = val.into(),
         "style" => w.style = val.into(),
+        "clock_weight" => w.clock_weight = val.into(),
         "anim" => w.anim = val.into(),
         "size" => {
             w.size = val.into();
@@ -510,6 +546,7 @@ pub fn set_opt(w: &mut Widget, key: &str, val: &str) {
         "color" => w.color = val.into(),
         "opacity" => w.opacity = val.parse::<u8>().unwrap_or(100).clamp(35, 100),
         "frame" => w.frame = !w.frame,
+        "frame_shape" => w.frame_shape = val.into(),
         "shadow" => w.shadow = !w.shadow,
         "label" => w.label = !w.label,
         "seconds" => w.seconds = !w.seconds,
@@ -549,6 +586,10 @@ pub fn widget_menu(w: &Widget) -> Vec<MItem> {
             let (a, b) = CLOCK_STYLES.split_at(3);
             items.push(MItem::chips("", ch("style", a, cur)));
             items.push(MItem::chips("", ch("style", b, cur)));
+            items.push(MItem::chips(
+                "начертание",
+                ch("clock_weight", CLOCK_WEIGHTS, &w.clock_weight),
+            ));
         }
         "graph" => {
             items.push(MItem::head("данные"));
@@ -624,6 +665,10 @@ pub fn widget_menu(w: &Widget) -> Vec<MItem> {
         ch("opacity", OPACITIES, &w.opacity.to_string()),
     ));
     if w.kind != "wallclock" {
+        items.push(MItem::chips(
+            "форма подложки",
+            ch("frame_shape", FRAME_STYLES, &w.frame_shape),
+        ));
         items.push(tog("подложка", "frame", w.frame));
         items.push(tog("тень подложки", "shadow", w.shadow));
     }
@@ -837,10 +882,23 @@ pub fn viz(ui: &mut Ui, r: R, bands: &[f32], style: &str, c: C, idle: bool) {
 fn panel(ui: &mut Ui, w: &Widget, r: R) {
     let t = ui.t;
     if w.frame {
-        ui.cv.pxbox(
-            r,
-            &BoxStyle::new(t.glass_bg(), t.border).shadow(if w.shadow { 4 } else { 0 }),
-        );
+        let shadow = if w.shadow { 4 } else { 0 };
+        if w.frame_shape == "soft" {
+            ui.cv.round_box(
+                r,
+                &RoundBox {
+                    cell: 2,
+                    rad: 6,
+                    corners: [true; 4],
+                    fill: t.glass_bg(),
+                    outline: t.border,
+                    shadow,
+                },
+            );
+        } else {
+            ui.cv
+                .pxbox(r, &BoxStyle::new(t.glass_bg(), t.border).shadow(shadow));
+        }
     }
 }
 
@@ -1928,5 +1986,52 @@ mod tests {
         assert_eq!(days_until(22), "через 22 дня");
         assert_eq!(days_until(-3), "3 дня назад");
         assert_eq!(days_until(-11), "11 дней назад");
+    }
+
+    #[test]
+    fn seconds_have_room_in_every_styled_clock() {
+        let mut f = crate::font::Fonts::new();
+        for (style, _) in CLOCK_STYLES.iter().filter(|(style, _)| *style != "digits") {
+            let mut w = Widget::new(1, "clock");
+            w.style = (*style).into();
+            w.seconds = false;
+            let without_seconds = clock_size(&w, &mut f);
+            w.seconds = true;
+            let with_seconds = clock_size(&w, &mut f);
+            assert_eq!(with_seconds.0, without_seconds.0, "{style}");
+            assert!(with_seconds.1 > without_seconds.1, "{style}");
+        }
+    }
+
+    #[test]
+    fn widget_frame_style_is_persistable_and_applied() {
+        let mut w = Widget::new(1, "cal");
+        assert_eq!(w.frame_shape, "pixel");
+        set_opt(&mut w, "frame_shape", "soft");
+        assert_eq!(w.frame_shape, "soft");
+        assert!(FRAME_STYLES
+            .iter()
+            .any(|(id, _)| *id == w.frame_shape.as_str()));
+    }
+
+    #[test]
+    fn clock_weight_choices_use_non_pixel_faces() {
+        assert_eq!(
+            clock_face(48, &Widget::new(1, "clock")).kind,
+            crate::font::Kind::Px
+        );
+        for (weight, _) in CLOCK_WEIGHTS
+            .iter()
+            .filter(|(weight, _)| *weight != "pixel")
+        {
+            let mut w = Widget::new(1, "clock");
+            set_opt(&mut w, "clock_weight", weight);
+            assert_ne!(clock_face(48, &w).kind, crate::font::Kind::Px);
+            assert!(widget_menu(&w).iter().any(|item| {
+                item.chips
+                    .iter()
+                    .any(|(_, act, _)| matches!(act, MAct::Widget(_, "clock_weight", _)))
+            }));
+        }
     }
 }

@@ -11,6 +11,9 @@ use std::process::Command;
 pub enum Kind {
     Px,
     Jp,
+    SansThin,
+    SansRegular,
+    SansBold,
 }
 
 #[derive(Clone, Copy, Hash, Eq, PartialEq, Debug)]
@@ -39,6 +42,15 @@ pub fn jp(size: u16) -> Face {
         kind: Kind::Jp,
         px: size,
     }
+}
+pub fn clock(size: u16, weight: &str) -> Face {
+    let kind = match weight {
+        "thin" => Kind::SansThin,
+        "regular" => Kind::SansRegular,
+        "bold" => Kind::SansBold,
+        _ => Kind::Px,
+    };
+    Face { kind, px: size }
 }
 
 pub struct Glyph {
@@ -91,6 +103,9 @@ pub struct Fonts {
     // индексы в srcs: порядок поиска глифа для каждого вида
     chain_px: Vec<usize>,
     chain_jp: Vec<usize>,
+    chain_sans_thin: Vec<usize>,
+    chain_sans_regular: Vec<usize>,
+    chain_sans_bold: Vec<usize>,
     cache: HashMap<(Face, char), Option<Glyph>>,
     adv_cache: HashMap<(Face, char), i32>,
     pub ellipsis: &'static str,
@@ -248,6 +263,23 @@ impl Fonts {
         let sans = add("sans-serif:lang=ru", None, false, &mut srcs);
         let cjk = add("sans-serif:lang=ja", None, false, &mut srcs);
         let emoji = add("emoji", None, false, &mut srcs);
+        let weight_family = if family.is_empty() || family.eq_ignore_ascii_case("tiny5") {
+            "sans-serif"
+        } else {
+            family
+        };
+        let weight_want = (!generic && !family.is_empty() && !family.eq_ignore_ascii_case("tiny5"))
+            .then_some(family);
+        let weighted = |style: &str, srcs: &mut Vec<Src>| {
+            let pattern = format!("{weight_family}:style={style}");
+            add(&pattern, weight_want, false, srcs).or_else(|| {
+                let fallback = format!("sans-serif:style={style}");
+                add(&fallback, None, false, srcs)
+            })
+        };
+        let sans_thin = weighted("Thin", &mut srcs);
+        let sans_regular = weighted("Regular", &mut srcs);
+        let sans_bold = weighted("Bold", &mut srcs);
         let chain = |xs: &[Option<usize>]| -> Vec<usize> {
             let mut v: Vec<usize> = vec![];
             for x in xs.iter().flatten() {
@@ -259,10 +291,16 @@ impl Fonts {
         };
         let chain_px = chain(&[custom, tiny, mono, dot, sans, cjk, emoji]);
         let chain_jp = chain(&[dot, tiny, cjk, sans]);
+        let chain_sans_thin = chain(&[sans_thin, sans, cjk]);
+        let chain_sans_regular = chain(&[sans_regular, sans, cjk]);
+        let chain_sans_bold = chain(&[sans_bold, sans, cjk]);
         let mut f = Fonts {
             srcs,
             chain_px,
             chain_jp,
+            chain_sans_thin,
+            chain_sans_regular,
+            chain_sans_bold,
             cache: HashMap::new(),
             adv_cache: HashMap::new(),
             ellipsis: "…",
@@ -297,6 +335,9 @@ impl Fonts {
         }
         let chain_px: Vec<usize> = (0..srcs.len()).collect();
         let chain_jp: Vec<usize> = chain_px.iter().rev().copied().collect();
+        let chain_sans_thin = chain_px.clone();
+        let chain_sans_regular = chain_px.clone();
+        let chain_sans_bold = chain_px.clone();
         let ellipsis = if srcs[0].font.glyph_id('…').0 == 0 {
             ".."
         } else {
@@ -306,6 +347,9 @@ impl Fonts {
             srcs,
             chain_px,
             chain_jp,
+            chain_sans_thin,
+            chain_sans_regular,
+            chain_sans_bold,
             cache: HashMap::new(),
             adv_cache: HashMap::new(),
             ellipsis,
@@ -316,6 +360,9 @@ impl Fonts {
         match k {
             Kind::Px => &self.chain_px,
             Kind::Jp => &self.chain_jp,
+            Kind::SansThin => &self.chain_sans_thin,
+            Kind::SansRegular => &self.chain_sans_regular,
+            Kind::SansBold => &self.chain_sans_bold,
         }
     }
 

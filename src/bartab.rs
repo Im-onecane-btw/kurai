@@ -629,8 +629,39 @@ fn gear_dialog(ui: &mut Ui, st: &State, b: R, m: &str) {
 fn bar_layout(ui: &mut Ui, st: &State, b: R, y: i32) -> i32 {
     let t = ui.t;
     let s = &st.set;
-    let mut y = title(ui, b.x, y, b.w, "форма бара");
+    let mut y = title(ui, b.x, y, b.w, "быстрые раскладки");
     let cw = (b.w - 24) / 3;
+    for (i, id) in ["compact", "pill", "monitor"].into_iter().enumerate() {
+        let name = match id {
+            "compact" => crate::tf!("минимум", "minimal"),
+            "pill" => crate::tf!("капсула", "pill"),
+            _ => crate::tf!("датчики", "stats"),
+        };
+        ui.button(
+            R::new(b.x + i as i32 * (cw + 12), y, cw, 28),
+            &name,
+            &crate::tf!(
+                "применить раскладку, затем настроить модули вручную",
+                "apply layout, then customize modules manually"
+            ),
+            Tone::Ghost,
+            false,
+            true,
+            Act::BarPreset(id),
+        );
+    }
+    y += 34;
+    ui.text_in(
+        PX,
+        R::new(b.x, y, b.w, 18),
+        &crate::tf!(
+            "раскладку можно менять дальше вручную",
+            "you can customize the layout further"
+        ),
+        t.text_faint,
+    );
+    y += 22;
+    y = title(ui, b.x, y, b.w, "форма бара");
     let col = |i: i32| b.x + i * (cw + 12);
     opt_btn(
         ui,

@@ -117,6 +117,12 @@ impl crate::app::App {
             }
             "clipboard" => self.clip_toggle(),
             c if c.starts_with("clipboard ") => self.clip_ipc(&c["clipboard ".len()..]),
+            "emoji" => {
+                let out = self.focus_out();
+                let (ow, _) = self.output_size(&out);
+                let side = crate::bar::geo(&self.st.set, ow).1;
+                self.open_popup("emoji", &out, ow - side - 260);
+            }
             // проверка без клавиатуры (nest.sh): запрос в открытый лаунчер, клавиша
             "launcher center" => self.launcher_center(),
             c if c.starts_with("launcher query ") => {

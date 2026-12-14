@@ -52,11 +52,14 @@ pub fn on(st: &State) -> bool {
 
 /// кегль цифр по размеру s | m | l (рамка по умолчанию)
 fn preset(w: &Widget) -> crate::font::Face {
-    crate::font::px(match w.size.as_str() {
-        "s" => 96,
-        "l" => 192,
-        _ => 144,
-    })
+    crate::font::clock(
+        match w.size.as_str() {
+            "s" => 96,
+            "l" => 192,
+            _ => 144,
+        },
+        &w.clock_weight,
+    )
 }
 
 /// верхняя строка (дата, погода) — её высота с отступом; 0 — строки нет
@@ -112,13 +115,18 @@ fn mono(ui: &mut Ui, fc: crate::font::Face, x: i32, y: i32, s: &str, c: C) {
 
 /// рамка часов: растянутая за уголок или по содержимому размера s | m | l
 pub fn frame_size(w: &Widget, f: &mut crate::font::Fonts) -> (i32, i32) {
+    let seconds_header = if w.seconds && crate::widgets::clock_style_of(w) != "digits" {
+        26
+    } else {
+        0
+    };
     if w.w > 0 && w.h > 0 {
-        return (w.w.max(MIN.0), w.h.max(MIN.1));
+        return (w.w.max(MIN.0), w.h.max(MIN.1 + seconds_header));
     }
     let fc = preset(w);
     (
         f.width(fc, row_tpl(w)) + 2 * PAD,
-        f.line(fc) + info_h(w, f) + 2 * PAD,
+        f.line(fc) + info_h(w, f) + 2 * PAD + seconds_header,
     )
 }
 
@@ -139,9 +147,8 @@ pub struct Lay {
 pub fn lay(w: &Widget, f: &mut crate::font::Fonts, fw: i32, fh: i32) -> Lay {
     let info = info_h(w, f);
     let (aw, ah) = (fw - 2 * PAD, fh - 2 * PAD - info);
-    // пиксельный шрифт растёт ровно с кеглем: мерка на 24 px — и дальше арифметикой, без
-    // растеризации огромных глифов на каждое движение мыши
-    let base = crate::font::px(24);
+    // мерка на 24 px — и дальше арифметикой, без растеризации огромных глифов на каждое движение
+    let base = crate::font::clock(24, &w.clock_weight);
     let n = stack_n(w);
     let (w4, w2, lh) = (
         f.width(base, row_tpl(w)) as f32 / 24.0,
@@ -160,7 +167,7 @@ pub fn lay(w: &Widget, f: &mut crate::font::Fonts, fw: i32, fh: i32) -> Lay {
     };
     let (row, col) = (fit(false), fit(true));
     let stacked = col > row;
-    let face = crate::font::px(row.max(col));
+    let face = crate::font::clock(row.max(col), &w.clock_weight);
     let dig_h = if stacked {
         n * f.line(face)
     } else {
@@ -604,5 +611,18 @@ mod tests {
         let tall = super::lay(&w, &mut f, 300, 600);
         assert!(!wide.stacked && tall.stacked);
         assert!(wide.face.px >= 96);
+    }
+
+    #[test]
+    fn styled_seconds_fit_in_wallclock_frame() {
+        let mut f = crate::font::Fonts::new();
+        let mut w = Widget::new(1, "wallclock");
+        w.style = "matrix".into();
+        w.seconds = false;
+        let without_seconds = super::frame_size(&w, &mut f);
+        w.seconds = true;
+        let with_seconds = super::frame_size(&w, &mut f);
+        assert!(with_seconds.0 > without_seconds.0);
+        assert!(with_seconds.1 > without_seconds.1);
     }
 }

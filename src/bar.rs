@@ -50,9 +50,12 @@ pub fn geo(s: &Settings, ow: i32) -> (i32, i32, i32) {
 
 #[cfg(test)]
 mod tests {
+    use crate::config::Settings;
+
     #[test]
     fn shapes() {
         let mut s = crate::config::Settings::default();
+        s.bar_island = false;
         assert_eq!(super::geo(&s, 1920), (0, 0, super::H));
         s.bar_float = true;
         assert_eq!(super::geo(&s, 1920), (6, 6, super::H + super::SHADE));
@@ -72,6 +75,22 @@ mod tests {
             assert!(side >= 32 && 2 * side + 240 <= ow, "{ow}");
         }
     }
+
+    #[test]
+    fn presets_keep_unrelated_customization_and_unhide_included_modules() {
+        let mut s = Settings::default();
+        s.accent = "#123456".into();
+        s.bar_hidden = vec!["cpu".into(), "media".into()];
+        assert!(super::apply_preset(&mut s, "monitor"));
+        assert_eq!(
+            s.bar_right,
+            ["cpu", "ram", "temp", "gpu", "bat", "vol", "tray", "clock"]
+        );
+        assert_eq!(s.bar_hidden, ["media"]);
+        assert_eq!(s.accent, "#123456");
+        assert!(s.bar_float);
+        assert!(!super::apply_preset(&mut s, "unknown"));
+    }
 }
 
 /// бар у нижнего края экрана
@@ -86,6 +105,53 @@ pub fn low(s: &Settings) -> bool {
 /// бар — полоса во всю ширину вплотную к краю (не плашка)
 pub fn strip(s: &Settings) -> bool {
     !crate::island::on(s) && !s.bar_float && s.num("bar_width_pc") >= 100
+}
+
+/// Ready-made layouts; module-specific settings remain untouched.
+pub fn apply_preset(s: &mut Settings, preset: &str) -> bool {
+    let (left, center, right, floating, width, margin, radius) = match preset {
+        "compact" => (
+            &["launcher", "workspaces"][..],
+            &["tasks"][..],
+            &["tray", "vol", "clock", "settings"][..],
+            false,
+            100,
+            6,
+            0,
+        ),
+        "pill" => (
+            &["launcher", "workspaces"][..],
+            &["tasks"][..],
+            &["vol", "tray", "clock"][..],
+            true,
+            72,
+            12,
+            7,
+        ),
+        "monitor" => (
+            &["launcher", "workspaces"][..],
+            &["tasks"][..],
+            &["cpu", "ram", "temp", "gpu", "bat", "vol", "tray", "clock"][..],
+            true,
+            100,
+            8,
+            4,
+        ),
+        _ => return false,
+    };
+
+    s.bar_left = left.iter().map(|m| (*m).to_string()).collect();
+    s.bar_center = center.iter().map(|m| (*m).to_string()).collect();
+    s.bar_right = right.iter().map(|m| (*m).to_string()).collect();
+    let included: Vec<&str> = left.iter().chain(center).chain(right).copied().collect();
+    s.bar_hidden
+        .retain(|hidden| !included.contains(&hidden.as_str()));
+    s.bar_float = floating;
+    s.bar_width_pc = width;
+    s.bar_margin = margin;
+    s.bar_radius = radius;
+    s.bar_center_align = "center".into();
+    true
 }
 
 /// бар; у островка — где ловить мышь (вне плашки клики идут насквозь)
@@ -444,6 +510,15 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
     let t = ui.t;
     let cy = (H - 1) / 2;
     match m {
+        "emoji" => {
+            if !measure {
+                let r = R::new(x - 2, 0, 22, H - 1);
+                let hov = ui.hover(r) || st.popup_is("emoji");
+                ui.text_center(PX, r, "☺", if hov { t.text_hi } else { t.text_dim });
+                ui.zone(r, Act::Popup("emoji"), Cur::Pointer);
+            }
+            18
+        }
         // своя команда лаунчера (launcherCmd): не задана — модуля нет
         "launcher" => {
             if st.set.launcher_cmd.trim().is_empty() && !crate::features::LAUNCHER {
