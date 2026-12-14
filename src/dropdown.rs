@@ -75,15 +75,6 @@ pub fn spec(st: &State, key: &str) -> Option<(Opts, String)> {
             ],
             s.lang.clone(),
         ), // i18n-ok: language names
-        "dock_side" => (
-            list(&[
-                ("bottom", "снизу"),
-                ("left", "слева"),
-                ("right", "справа"),
-                ("top", "сверху"),
-            ]),
-            s.dock_side.clone(),
-        ),
         "ovm_side" => (list(crate::ovmedia::SIDES), s.ovm_side.clone()),
         "ovm_width" => (list(crate::ovmedia::WIDTHS), s.ovm_width.clone()),
         "island_edge" => (list(crate::island::EDGES), s.island_edge.clone()),
@@ -94,50 +85,6 @@ pub fn spec(st: &State, key: &str) -> Option<(Opts, String)> {
                 ("always", "всегда — выезжает у края"),
             ]),
             s.bar_hide.clone(),
-        ),
-        "dock_hide" => (
-            list(&[
-                ("smart", "умно — виден на пустом столе"),
-                ("always", "всегда — выезжает у края"),
-                ("never", "никогда (занимает место)"),
-            ]),
-            s.dock_hide.clone(),
-        ),
-        "dock_bg" => (
-            list(&[
-                ("glass", "стекло темы"),
-                ("solid", "сплошной"),
-                ("none", "без фона"),
-            ]),
-            s.dock_bg.clone(),
-        ),
-        "dock_shape" => (
-            list(&[
-                ("pixel", "пиксельная фаска"),
-                ("steps", "скругление ступенями"),
-                ("round", "гладкое скругление"),
-            ]),
-            s.dock_shape.clone(),
-        ),
-        "dock_dot_style" => (
-            list(&[
-                ("squares", "квадратики по окну"),
-                ("dot", "одна точка"),
-                ("line", "черта"),
-            ]),
-            s.dock_dot_style.clone(),
-        ),
-        "dock_label_style" => (
-            list(&[
-                ("box", "плашка с рамкой"),
-                ("round", "скруглённая плашка"),
-                ("plain", "текст с тенью"),
-            ]),
-            s.dock_label_style.clone(),
-        ),
-        "dock_anim" => (
-            list(&[("magnify", "увеличение под курсором"), ("none", "нет")]),
-            s.dock_anim.clone(),
         ),
         "design" => (
             list(&[
@@ -407,17 +354,10 @@ impl App {
             "notif_history" => s.notif_history = num.max(1),
             "reveal" => s.reveal = v,
             "lang" => s.lang = v,
-            "dock_side" => s.dock_side = v,
             "ovm_side" => s.ovm_side = v,
             "ovm_width" => s.ovm_width = v,
-            "dock_hide" => s.dock_hide = v,
             "bar_hide" => s.bar_hide = v,
             "island_edge" => s.island_edge = v,
-            "dock_anim" => s.dock_anim = v,
-            "dock_bg" => s.dock_bg = v,
-            "dock_shape" => s.dock_shape = v,
-            "dock_dot_style" => s.dock_dot_style = v,
-            "dock_label_style" => s.dock_label_style = v,
             "design" => {
                 s.apply_design_preset(&v);
             }
@@ -480,13 +420,7 @@ impl App {
         match key {
             "notif_pos" => self.renew_notif(SKind::Notifs),
             "osd_pos" => self.renew_notif(SKind::Osd),
-            "dock_side" | "dock_hide" => {
-                for k in [SKind::Dock, SKind::DockEdge] {
-                    for id in self.find(&k) {
-                        self.destroy(id);
-                    }
-                }
-            }
+
             _ => {}
         }
         if key == "media_viz" {

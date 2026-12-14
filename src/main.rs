@@ -30,7 +30,6 @@ mod cutout;
 mod dbus;
 mod desk;
 mod dnd;
-mod dock;
 mod dropdown;
 mod edge;
 mod emoji;

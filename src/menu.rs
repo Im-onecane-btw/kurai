@@ -496,7 +496,6 @@ impl App {
                 }
                 self.settings_changed();
             }
-            MAct::Dock(id, op) => self.dock_op(id, op),
             MAct::Desk(op, arg) => self.desk_op(op, arg),
             MAct::TrayOpen(svc) => {
                 if let Some(it) = self.st.tray.iter().find(|t| t.service == svc) {

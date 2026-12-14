@@ -227,7 +227,6 @@ impl App {
             self.st.lock_fails = 0;
             self.unlock();
             self.sync_widgets();
-            self.sync_dock();
         } else {
             self.st.lock_fails += 1;
             self.st.lock_field.wipe();

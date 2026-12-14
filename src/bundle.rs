@@ -43,13 +43,12 @@ fn is_look(k: &str) -> bool {
         "mediaViz",
         "mediaView",
     ];
-    // barOutputs, dockPins, wallDir — имена экранов, программы и папки этой машины
+    // barOutputs, wallDir — имена экранов, программы и папки этой машины
     EXACT.contains(&k)
         || ((k.starts_with("bar")
             || k.starts_with("wall")
-            || k.starts_with("font")
-            || k.starts_with("dock"))
-            && !matches!(k, "dockPins" | "wallpaper" | "wallDir" | "barOutputs"))
+            || k.starts_with("font"))
+            && !matches!(k, "wallpaper" | "wallDir" | "barOutputs"))
 }
 
 // ── base64 (RFC 4648; crate ради 40 строк не нужен) ───────────────────────────
@@ -509,7 +508,6 @@ mod tests {
         );
         assert!(
             !super::is_look("launcherCmd")
-                && !super::is_look("dockPins")
                 && !super::is_look("wallDir")
                 && !super::is_look("wallpaper")
         );

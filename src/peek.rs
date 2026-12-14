@@ -179,7 +179,6 @@ impl App {
             self.close_kind(&SKind::Bar);
             self.sync_bar_outputs();
             self.peek_sync();
-            self.sync_dock();
             self.sync_widgets();
         }
     }

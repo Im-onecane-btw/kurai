@@ -95,8 +95,6 @@ pub enum SKind {
     Desk,
     /// окно «свойства» файла со стола (xdg-shell, как настройки)
     Info,
-    Dock,
-    DockEdge,
     /// полоса у верхнего края над полноэкранным окном: подержать курсор — бар поверх (peek.rs)
     PeekEdge,
     /// визуализатор по краям экрана: одна поверхность на монитор, на слое обоев (edge.rs)
@@ -466,26 +464,9 @@ pub struct State {
     pub set_search: Field,
     pub font_scroll: usize,
     pub game_field: Field,
-    pub dock_hover: bool,
-    pub dock_leave: Option<Instant>,
-    /// прыжки при запуске: программа, начало, сколько у неё было окон (новое окно — стоп)
-    pub dock_bounce: Vec<(String, Instant, usize)>,
-    pub dock_prev: Option<crate::dock::DockPrev>,
-    pub dock_prev_hover: Option<(usize, Instant)>,
-    /// «чпок» значка при щелчке: программа и начало
-    pub dock_pop: Option<(String, Instant)>,
-    /// огоньки окон: фокус программы плавно (с какой силы, к чему, с какого момента)
-    pub dock_focus: std::cell::RefCell<std::collections::HashMap<String, (f32, bool, Instant)>>,
-    /// с какого момента программа просит внимания (мягкие прыжки идут от него)
-    pub dock_urgent: std::cell::RefCell<std::collections::HashMap<String, Instant>>,
-    /// последняя подпись дока (место, текст, когда курсор ушёл) — тает после ухода
-    pub dock_tip: std::cell::RefCell<Option<(crate::gfx::R, String, Option<Instant>)>>,
     /// сборка системной темы значков в фоне (icontheme.rs) и что собрано последним
     pub icons_job: Option<std::sync::mpsc::Receiver<Result<(), String>>>,
     pub icons_built: Option<crate::icontheme::Want>,
-    /// наведение в доке для анимации: (сейчас, до этого, когда сменилось)
-    /// увеличение под курсором (dock.rs Mag): наведён ли, с какого момента, с какой силы, где курсор
-    pub dock_mag: std::cell::Cell<crate::dock::Mag>,
     pub trash_full: bool,
     /// столы-точки: активный стол сейчас, прошлый и когда сменился (анимация в баре)
     pub ws_anim: std::cell::Cell<(u64, u64, Instant)>,
@@ -766,18 +747,8 @@ impl State {
             set_search: Field::default(),
             font_scroll: 0,
             game_field: Field::default(),
-            dock_hover: false,
-            dock_leave: None,
-            dock_bounce: vec![],
-            dock_prev: None,
-            dock_prev_hover: None,
-            dock_pop: None,
-            dock_focus: Default::default(),
-            dock_urgent: Default::default(),
-            dock_tip: std::cell::RefCell::new(None),
             icons_job: None,
             icons_built: None,
-            dock_mag: std::cell::Cell::new(crate::dock::Mag::default()),
             trash_full: false,
             ws_anim: std::cell::Cell::new((0, 0, Instant::now())),
             walls: Default::default(),
@@ -1383,7 +1354,6 @@ impl App {
         self.sync_halo();
         self.sync_atmo();
         self.sync_desk();
-        self.sync_dock();
         self.sync_lock_surfs();
     }
 

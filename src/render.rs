@@ -28,7 +28,7 @@ impl App {
         let under = |s: &Surf| {
             covered.as_deref() == Some(s.output.as_str())
                 && ((s.kind == SKind::Bar && !peek)
-                    || matches!(s.kind, SKind::Widget(_) | SKind::Dock | SKind::Wall)
+                    || matches!(s.kind, SKind::Widget(_) | SKind::Wall)
                     || (matches!(s.kind, SKind::Edge) && !overview))
         };
         // всплывашка перерисовывается — значит, её данные поменялись, и размер (строки сетей, устройств,
@@ -164,12 +164,10 @@ impl App {
                 | SKind::Osd
                 | SKind::EditBar
                 | SKind::Widget(_)
-                | SKind::Dock
                 | SKind::Bar
                 | SKind::OvMedia => {
                     let dur = match s.kind {
                         SKind::Bar => 200.0,
-                        SKind::Dock => 200.0,
                         SKind::Widget(_) => 320.0,
                         SKind::Menu => 140.0,
                         SKind::Popup | SKind::Osd => 190.0,
@@ -208,7 +206,7 @@ impl App {
                 _ if island => 0,
                 SKind::Modal | SKind::Popup => 12,
                 SKind::Widget(_) => 16,
-                SKind::Osd | SKind::EditBar | SKind::Dock | SKind::OvMedia => 8,
+                SKind::Osd | SKind::EditBar | SKind::OvMedia => 8,
                 SKind::Menu => 4,
                 _ => 0,
             };
@@ -275,15 +273,7 @@ impl App {
                 SKind::Widget(wid) => crate::widgets::draw(&mut ui, st, *wid, w, h),
                 SKind::EditBar => crate::widgets::draw_editbar(&mut ui, st, w, h),
                 SKind::EditGrid => crate::widgets::draw_grid(&mut ui, st, w, h),
-                // уходящий док (смена размера, скрытие) рисуется без курсора: состояние наведения ведёт
-                // только живой, иначе они по очереди сбрасывали бы увеличение
-                // область ввода — в координатах поверхности: холст дока сдвинут на всплытие (oy),
-                // без сдвига нижние пиксели панели (самое дно экрана при отступе 0) не ловили курсор
-                SKind::Dock => {
-                    let r = crate::dock::draw(&mut ui, st, w, h, !s.closing);
-                    s.input = Some(vec![R::new(r.x, r.y + ui.cv.oy, r.w, r.h)]);
-                }
-                SKind::DockEdge | SKind::PeekEdge => {}
+                SKind::PeekEdge => {}
                 SKind::Edge => crate::edge::draw(&mut ui, st, w, h),
                 SKind::OvMedia => crate::ovmedia::draw(&mut ui, st, w, h),
                 // снег рисует себя сам (snow.rs)
@@ -301,7 +291,6 @@ impl App {
                         | SKind::Osd
                         | SKind::EditBar
                         | SKind::Widget(_)
-                        | SKind::Dock
                         | SKind::Bar
                         | SKind::OvMedia
                 );
@@ -317,7 +306,6 @@ impl App {
                         | SKind::Halo
                         | SKind::WallObj
                         | SKind::EditGrid
-                        | SKind::DockEdge
                         | SKind::PeekEdge
                         | SKind::Edge
                         | SKind::Snap

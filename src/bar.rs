@@ -1586,7 +1586,6 @@ impl App {
             // всё, что встаёт под баром, — на новое место
             self.close_popup();
             self.close_menu();
-            self.sync_dock();
             self.sync_widgets();
         }
     }

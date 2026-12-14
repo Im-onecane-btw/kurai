@@ -79,9 +79,6 @@ impl App {
         let (x, y) = e.position;
         match e.kind {
             PointerEventKind::Enter { serial } => {
-                if matches!(self.surf_kind(sid), Some(SKind::Dock | SKind::DockEdge)) {
-                    self.dock_hover(true);
-                }
                 match self.surf_kind(sid) {
                     Some(SKind::PeekEdge) => self.peek_edge(true),
                     Some(SKind::Bar | SKind::Popup | SKind::Menu) => self.peek_bar(true),
@@ -118,9 +115,6 @@ impl App {
                 }
                 if self.st.tip.is_some() && self.surf_kind(sid) == Some(SKind::Bar) {
                     self.privacy_tip_close();
-                }
-                if matches!(self.surf_kind(sid), Some(SKind::Dock | SKind::DockEdge)) {
-                    self.dock_hover(false);
                 }
                 match self.surf_kind(sid) {
                     Some(SKind::PeekEdge) => self.peek_edge(false),
@@ -175,10 +169,6 @@ impl App {
                 }
                 let c = after.as_ref().map(|z| z.cur).unwrap_or(Cur::Default);
                 self.set_cursor(c);
-                // док увеличивает значки за курсором — каждый сдвиг, а не только смену зоны
-                if self.surf_kind(sid) == Some(SKind::Dock) && self.st.set.dock_anim == "magnify" {
-                    self.mark(sid);
-                }
                 if before.as_ref().map(|z| (&z.act, z.r)) != after.as_ref().map(|z| (&z.act, z.r)) {
                     self.mark(sid);
                     if let Some(z) = &after {

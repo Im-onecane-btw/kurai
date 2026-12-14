@@ -33,10 +33,7 @@ impl App {
                 }
                 self.game_sync();
                 if !layout_only {
-                    self.sync_dock();
-                    // окна и столы видны только в баре и доке: виджеты и всплывашки их не рисуют,
-                    // а события niri идут на каждую смену фокуса
-                    self.dirty_where(|k| matches!(k, SKind::Bar | SKind::Dock));
+                    self.dirty_where(|k| matches!(k, SKind::Bar));
                 }
             }
             Msg::Ipc(cmd) => self.ipc(&cmd),

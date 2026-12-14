@@ -29,9 +29,6 @@ impl App {
             || self.st.peek.on;
         let fast = fast
             || self.st.wall_fade.is_some()
-            || self.st.dock_leave.is_some()
-            || !self.st.dock_bounce.is_empty()
-            || self.st.dock_pop.is_some()
             || self.st.icons_job.is_some();
         // смена обоев: свой темп кадров (обои под окнами niri будит редко); скриншот — вспышка и
         // курсор в горячем углу (snap_tick)
@@ -265,7 +262,6 @@ impl App {
         if self.notif_tick() {
             self.sync_notifs();
         }
-        self.dock_tick();
         self.island_tick();
         self.peek_tick();
         if let Some((_, t)) = self.st.osd {

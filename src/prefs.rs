@@ -57,7 +57,6 @@ impl App {
         self.sync_snow();
         self.smart_pause_sync();
         self.sync_desk();
-        self.sync_dock();
         self.sync_bar();
         self.cursor_sync();
         self.peek_sync();
@@ -255,13 +254,6 @@ pub fn settings_set_f32(s: &mut Settings, key: &str, v: f32) {
         "inner" => s.inner = (v * 100.0).round() / 100.0,
         "dim" => s.dim = (v * 100.0).round() / 100.0,
         "anim_speed" => s.anim_speed = (v * 10.0).round() / 10.0,
-        "dock_size" => s.dock_size = ((v / 4.0).round() * 4.0) as i32,
-        "dock_magnify_size" => s.dock_magnify_size = ((v / 4.0).round() * 4.0) as i32,
-        "dock_opacity" => s.dock_opacity = (v * 20.0).round() / 20.0,
-        "dock_radius" => s.dock_radius = v.round() as i32,
-        "dock_gap" => s.dock_gap = v.round() as i32,
-        "dock_pad" => s.dock_pad = v.round() as i32,
-        "dock_margin" => s.dock_margin = v.round() as i32,
         "ovm_gap" => s.ovm_gap = ((v / 2.0).round() * 2.0) as i32,
         "edge_viz_h" => s.edge_viz_h = ((v / 4.0).round() * 4.0) as i32,
         "edge_viz_alpha" => s.edge_viz_alpha = (v * 100.0).round() / 100.0,
@@ -291,13 +283,6 @@ pub fn settings_get_f32(s: &Settings, key: &str) -> f32 {
         "inner" => s.inner,
         "dim" => s.dim,
         "anim_speed" => s.anim_speed,
-        "dock_size" => s.dock_size as f32,
-        "dock_magnify_size" => s.dock_magnify_size as f32,
-        "dock_opacity" => s.dock_opacity,
-        "dock_radius" => s.dock_radius as f32,
-        "dock_gap" => s.dock_gap as f32,
-        "dock_pad" => s.dock_pad as f32,
-        "dock_margin" => s.dock_margin as f32,
         "ovm_gap" => s.ovm_gap as f32,
         "edge_viz_h" => s.edge_viz_h as f32,
         "edge_viz_alpha" => s.edge_viz_alpha,

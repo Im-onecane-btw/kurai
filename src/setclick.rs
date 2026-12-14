@@ -115,18 +115,6 @@ impl App {
                     "notif_hover_pause" => s.notif_hover_pause = !s.notif_hover_pause,
                     "notif_critical_stay" => s.notif_critical_stay = !s.notif_critical_stay,
                     "notif_app_timeout" => s.notif_app_timeout = !s.notif_app_timeout,
-                    "dock" => s.dock = !s.dock,
-                    "dock_bounce" => s.dock_bounce = !s.dock_bounce,
-                    "dock_dots" => s.dock_dots = !s.dock_dots,
-                    "dock_blur" => s.dock_blur = !s.dock_blur,
-                    "dock_border" => s.dock_border = !s.dock_border,
-                    "dock_shadow" => s.dock_shadow = !s.dock_shadow,
-                    "dock_sep" => s.dock_sep = !s.dock_sep,
-                    "dock_urgent_bounce" => s.dock_urgent_bounce = !s.dock_urgent_bounce,
-                    "dock_running" => s.dock_running = !s.dock_running,
-                    "dock_labels" => s.dock_labels = !s.dock_labels,
-                    "dock_launcher" => s.dock_launcher = !s.dock_launcher,
-                    "dock_trash" => s.dock_trash = !s.dock_trash,
                     "ovm" => s.ovm = !s.ovm,
                     "ovm_art" => s.ovm_art = !s.ovm_art,
                     "ovm_seek" => s.ovm_seek = !s.ovm_seek,
@@ -431,11 +419,6 @@ impl App {
                     w.y = -1;
                     w.auto = true;
                 }
-                self.settings_changed();
-            }
-            Act::DockPin(id, _) => {
-                let id = id.clone();
-                self.st.set.dock_pins.retain(|p| *p != id);
                 self.settings_changed();
             }
             Act::SField(k) => {

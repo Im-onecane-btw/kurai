@@ -11,7 +11,7 @@ pub use crate::bartab::BarEd;
 use crate::font::PX;
 use crate::gfx::{BoxStyle, R};
 use crate::settabs::{
-    tab_about, tab_anim, tab_color, tab_dock, tab_look, tab_media, tab_notif, tab_osd, tab_ovm,
+    tab_about, tab_anim, tab_color, tab_look, tab_media, tab_notif, tab_osd, tab_ovm,
     tab_place, tab_svc, tab_system, tab_widgets,
 };
 use crate::ui::{Act, Cur, Ui};
@@ -68,7 +68,6 @@ pub const GROUPS: &[(&str, &[Tab])] = &[
         &[
             tab("wall", "обои", "image", crate::wall::tab, "обои, картинка, папка обоев, подгонка, окраска, затемнение, пиксельные клетки, смена обоев, wallhaven, ключ"),
             tab("widgets", "виджеты", "grid", tab_widgets, "виджеты, часы, график, сеть, музыка, календарь, таймер, заметки, часы за объектом, подложка, расставить, шрифт виджетов, в тон обоям"),
-            tab("desk", "значки на столе", "folder", crate::desk::tab, "значки файлов, рабочий стол, скрытые файлы, миниатюры, одним щелчком, строк в подписи"),
             tab("edge", "визуализатор", "speaker", crate::edge::tab, "визуализатор, звук по краям экрана, высота столбиков, размер пикселя, ступеней цвета"),
         ],
     ),
@@ -76,7 +75,6 @@ pub const GROUPS: &[(&str, &[Tab])] = &[
         "панели",
         &[
             tab("bar", "бар", "menu", crate::bartab::tab_bar, "бар, модули бара, островок, форма бара, ширина, отступ, скругление, край экрана, автоскрытие, поверх полноэкранного, панель управления, плитки, раскладка, пресет, начало, центр, конец, добавить модуль, удалить модуль, скрыть модуль, показать модуль, перетаскивание, порядок модулей, часы, секунды, задачи, ширина кнопки окна, зазор, разделитель, температура, процессор, память, видеокарта, батарея, трей"),
-            tab("dock", "док", "tile", tab_dock, "док, закреплённые, открытые программы, прыжок при запуске, подписи, кнопка лаунчера, корзина, прятать, при наведении, размер значков"),
             tab("ovm", "плеер в обзоре", "play", tab_ovm, "плеер в обзоре, обложка, перемотка, громкость, выбор плеера, на пустом столе, ширина плашки"),
             tab("notif", "уведомления", "bell", tab_notif, "уведомления, не беспокоить, тихо при демонстрации, время на экране, пауза под курсором, срочные, история, карточки, место, картинки"),
             tab("osd", "OSD", "eye", tab_osd, "osd, громкость, микрофон, яркость, раскладка, caps lock, num lock, отступ"),
@@ -112,9 +110,8 @@ pub fn tabs() -> impl Iterator<Item = &'static Tab> {
 
 /// вкладка модуля, что не собран (features.rs), — не показывать
 pub fn tab_on(id: &str) -> bool {
-    // «стол» — значки файлов и визуализатор у края; без обоих модулей пустой
-    (id != "desk" || crate::features::DESKTOP)
-        && (id != "edge" || crate::features::VISUALIZER)
+    // визуализатор у края; без модуля пустой
+    (id != "edge" || crate::features::VISUALIZER)
         && (id != "launcher" || crate::features::LAUNCHER)
         && (id != "clipboard" || crate::features::CLIPBOARD)
         && (id != "snap" || crate::features::SNAP)
