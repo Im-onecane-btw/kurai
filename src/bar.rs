@@ -600,13 +600,21 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
         // трей стрелкой: одна кнопка, значки — во всплывашке (popups.rs `tray`); точка — кто-то зовёт
         // трей: значки в баре (все или закреплённые) и стрелка со всплывашкой для остальных
         "tray" => {
-            let icons: Vec<&crate::dbus::TrayItem> = crate::popups::tray_items(st)
-                .filter(|it| crate::popups::tray_in_bar(st, it))
-                .collect();
-            let rest: Vec<&crate::dbus::TrayItem> = crate::popups::tray_items(st)
+            // один проход: значки в баре и есть ли спрятанные (стрелка)
+            let (icons, arrow) = crate::popups::tray_items(st).fold(
+                (Vec::new(), false),
+                |(mut icons, mut arrow), it| {
+                    if crate::popups::tray_in_bar(st, it) {
+                        icons.push(it);
+                    } else {
+                        arrow = true;
+                    }
+                    (icons, arrow)
+                },
+            );
+            let rest_attention = crate::popups::tray_items(st)
                 .filter(|it| !crate::popups::tray_in_bar(st, it))
-                .collect();
-            let arrow = !rest.is_empty();
+                .any(|i| i.status == "NeedsAttention");
             // ширина — по нарисованному: рамки наведения свисают на 3 px с краёв
             let w = icons.len() as i32 * 24
                 + if arrow {
@@ -638,7 +646,7 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
                     2,
                     if hov || open { t.text_hi } else { t.text_dim },
                 );
-                if rest.iter().any(|i| i.status == "NeedsAttention") {
+                if rest_attention {
                     ui.cv.fill(R::new(ix + 17, cy - 9, 4, 4), t.ember);
                 }
                 ui.zone(r, Act::Popup("tray"), Cur::Pointer);
@@ -1376,13 +1384,13 @@ pub(crate) fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measur
     }
 }
 
-/// окна стола на мониторе: на его активном столе и свёрнутые
-fn task_list(st: &State, out: &str) -> Vec<crate::wm::Win> {
+/// окна стола на мониторе: на его активном столе и свёрнутые (по ссылкам — без клонов на кадр)
+fn task_list<'a>(st: &'a State, out: &str) -> Vec<&'a crate::wm::Win> {
     let Some(ws) = st.wm.active_ws(out) else {
         return Vec::new();
     };
-    let mut list = st.wm.windows_on(ws.id);
-    list.extend(st.wm.minimized());
+    let mut list = st.wm.windows_on_refs(ws.id);
+    list.extend(st.wm.minimized_refs());
     list
 }
 
@@ -1390,7 +1398,10 @@ fn task_list(st: &State, out: &str) -> Vec<crate::wm::Win> {
 /// (тогда влезают не все); 0 — окон нет или нет места даже под одну кнопку
 const MIN_TASK: i32 = 24;
 fn tasks_width(st: &State, out: &str, max: i32) -> i32 {
-    let n = task_list(st, out).len() as i32;
+    let Some(ws) = st.wm.active_ws(out) else {
+        return 0;
+    };
+    let n = st.wm.task_count(ws.id) as i32;
     if n == 0 {
         return 0;
     }
@@ -1423,9 +1434,9 @@ fn tasks(ui: &mut Ui, st: &State, out: &str, area: R) {
         .max(MIN_TASK);
     ui.cv.push_clip(area);
     let mut x = area.x;
-    for w in list {
+    for w in &list {
         let r = R::new(x, area.cy() - 12, iw, 24);
-        let hidden = st.wm.is_min(&w);
+        let hidden = st.wm.is_min(w);
         let hov = ui.hover(r);
         let fill = if w.focused {
             t.selection

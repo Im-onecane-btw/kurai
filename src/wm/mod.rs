@@ -256,6 +256,29 @@ impl Wm {
             .iter()
             .any(|w| w.ws == Some(ws) && !self.is_min(w))
     }
+    /// сколько окон на столе и свёрнутых: для ширины задач в баре без клонов векторов
+    pub fn task_count(&self, ws: u64) -> usize {
+        self.wins.iter().filter(|w| w.ws == Some(ws) && !self.is_min(w)).count() + self.hidden.len()
+    }
+    /// окна стола по ссылкам, в порядке колонок: горячий путь бара без клонов
+    pub fn windows_on_refs(&self, ws: u64) -> Vec<&Win> {
+        let mut v: Vec<&Win> = self
+            .wins
+            .iter()
+            .filter(|w| w.ws == Some(ws) && !self.is_min(w))
+            .collect();
+        v.sort_by_key(|w| match w.layout.col {
+            Some((c, t)) => c as u64 * 1000 + t as u64,
+            None => 1_000_000 + w.id,
+        });
+        v
+    }
+    /// свёрнутые окна по ссылкам, в порядке сворачивания
+    pub fn minimized_refs(&self) -> Vec<&Win> {
+        let mut v: Vec<&Win> = self.wins.iter().filter(|w| self.is_min(w)).collect();
+        v.sort_by_key(|w| self.min_order.iter().position(|x| *x == w.id).unwrap_or(0));
+        v
+    }
     /// окна стола в порядке колонок, плавающие — после
     pub fn windows_on(&self, ws: u64) -> Vec<Win> {
         let mut v: Vec<Win> = self
